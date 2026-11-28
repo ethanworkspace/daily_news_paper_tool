@@ -1,12 +1,20 @@
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 from config import BASE_DIR, get_secure_env
 
+if sys.platform == "win32":
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
 
-def _run_git(args: list[str]) -> tuple[int, str]:
+
+def _run_git(args: list[str], env: dict[str, str] | None = None) -> tuple[int, str]:
     """執行 git 指令並回傳 (returncode, 合併輸出)。使用 subprocess 避免 shell 注入。"""
     result = subprocess.run(
         ["git", *args],
@@ -15,6 +23,7 @@ def _run_git(args: list[str]) -> tuple[int, str]:
         encoding="utf-8",
         errors="replace",
         cwd=str(BASE_DIR),
+        env=env,
     )
     return result.returncode, (result.stdout + result.stderr).strip()
 
@@ -57,8 +66,9 @@ def push_to_github(files: list[Path], commit_message: str) -> bool:
 
     認證策略（從最安全到備援）：
     1. 優先使用本機 Git Credential Manager 直接 git push（憑證不在程式碼中）
-    2. 若失敗且系統環境變數/登錄檔有 GITHUB_TOKEN，建立暫存 credential helper 重試，
-       用完立即刪除暫存檔（token 不會出現在程式碼、設定檔或指令列）
+    2. 若失敗且 Windows 使用者環境/登錄檔有 GITHUB_TOKEN，改用暫存 GIT_ASKPASS
+       從環境變數讀取 token 重試；token 只存在記憶體與使用者環境，不寫入暫存檔、
+       程式碼、設定檔或指令列，錯誤輸出亦會遮蔽。
     """
     try:
         rel_files = _safe_rel_files(files)
@@ -99,16 +109,26 @@ def push_to_github(files: list[Path], commit_message: str) -> bool:
         print(f"[GitPush] ❌ 推送失敗，且未找到 GITHUB_TOKEN 可重試：\n{output}")
         return False
 
-    # 5. 備援：使用暫存 credential helper 重試
-    helper_path = Path(tempfile.gettempdir()) / "git-cred-ai-agent.cmd"
+    # 5. 備援：暫存 askpass 只從環境讀取 token，不看見/不留存明文
+    askpass_path = Path(tempfile.gettempdir()) / "git-askpass-ai-agent.cmd"
     try:
-        helper_path.write_text(
-            "@echo off\r\necho username=x-access-token\r\necho password={}\r\n".format(token),
+        askpass_path.write_text(
+            "@echo off\r\nif defined GITHUB_TOKEN echo %GITHUB_TOKEN%\r\n",
             encoding="utf-8",
         )
-        helper_arg = str(helper_path).replace("\\", "/")
+        env = os.environ.copy()
+        env["GITHUB_TOKEN"] = token
+        env["GIT_ASKPASS"] = str(askpass_path)
+        env["GIT_TERMINAL_PROMPT"] = "0"
         code, output = _run_git(
-            ["-c", f"credential.helper={helper_arg}", "push", "origin", "HEAD:main"]
+            [
+                "-c",
+                "credential.username=x-access-token",
+                "push",
+                "origin",
+                "HEAD:main",
+            ],
+            env=env,
         )
         if code == 0:
             print("[GitPush] ✅ 已透過 GITHUB_TOKEN 自動推送到 GitHub。")
@@ -117,6 +137,6 @@ def push_to_github(files: list[Path], commit_message: str) -> bool:
         return False
     finally:
         try:
-            helper_path.unlink(missing_ok=True)
+            askpass_path.unlink(missing_ok=True)
         except OSError:
             pass

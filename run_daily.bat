@@ -17,10 +17,16 @@ rem ============ Run generator ============
 set "PYEXE=python"
 if exist "C:\Python314\python.exe" set "PYEXE=C:\Python314\python.exe"
 
+rem ============ Resolve DAILY_PUSH from user registry when Task Scheduler env is stale ============
+if not defined DAILY_PUSH (
+    for /f "usebackq tokens=1" %%p in (`powershell -NoProfile -Command "$v = (Get-ItemProperty -Path 'HKCU:\Environment' -Name DAILY_PUSH -ErrorAction SilentlyContinue).DAILY_PUSH; if ($v -eq '1') { '1' } else { '0' }"`) do set "DAILY_PUSH=%%p"
+)
+
 set "EXTRA_ARGS="
 if /I "%DAILY_PUSH%"=="1" set "EXTRA_ARGS=--push"
 if /I "%DAILY_NO_AI%"=="1" set "EXTRA_ARGS=%EXTRA_ARGS% --no-ai"
 
+>> run.log echo [%date% %time%] Daily AI News Agent args=%EXTRA_ARGS%.
 "%PYEXE%" main.py %EXTRA_ARGS% >> run.log 2>&1
 set "RC=%ERRORLEVEL%"
 

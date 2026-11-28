@@ -11,7 +11,7 @@ if sys.platform == "win32":
         pass
 
 from main import run_agent
-from config import BASE_DIR
+from config import BASE_DIR, get_secure_env
 
 SCHEDULE_HOUR = 8
 SCHEDULE_MINUTE = 30
@@ -69,7 +69,9 @@ def run_scheduler():
             print(f"\n[{now.strftime('%Y-%m-%d %H:%M:%S')}] ⏰ 排程/補跑時間到達，開始執行今日匯報...")
             _log("排程時間到達，開始執行今日匯報")
             try:
-                report = run_agent()
+                auto_push = get_secure_env("DAILY_PUSH", "") == "1"
+                _log(f"依 DAILY_PUSH 設定自動推送={auto_push}")
+                report = run_agent(no_push=not auto_push)
                 if isinstance(report, dict) and report.get("status") != "ok":
                     raise RuntimeError(report.get("errors") or report.get("warnings") or "pipeline failed")
                 _mark_ran_today()
