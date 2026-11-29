@@ -53,6 +53,14 @@ def _clip(text: object, limit: int) -> str:
     return value[:limit]
 
 
+def _cjk_ratio(value: object) -> float:
+    """評估文字的繁體中文比例，用來攔截模型誤輸出整段英文。"""
+    text = str(value or "")
+    cjk = len(re.findall(r"[\u4e00-\u9fff]", text))
+    latin = len(re.findall(r"[A-Za-z]", text))
+    return cjk / (cjk + latin) if cjk + latin else 0.0
+
+
 def _bullets(items: list[str], limit: int = 5) -> str:
     cleaned = [f"- {_clip(item, 220)}" for item in items if str(item or "").strip()]
     return "\n".join(cleaned[:limit]) or "- （無資料）"
@@ -321,12 +329,20 @@ README 摘錄：
         return out
 
     # ---------- 架構深拆 ----------
-    def write_tech_arch(self, *, date_str: str, news: list[Any], papers: list[Any], repos: list[Any]) -> dict[str, Any]:
+    def write_tech_arch(self, *, date_str: str, news: list[Any], papers: list[Any], repos: list[Any], forced_topic: str = "", exclude_topics: list[str] | None = None) -> dict[str, Any]:
         news_ctx = "\n".join(f"- {getattr(n,'title','')} | {getattr(n,'url','')}" for n in news[:10])
         paper_ctx = "\n".join(f"- {getattr(p,'title','')} ({getattr(p,'venue','') or getattr(p,'journal','')}) | {getattr(p,'url','')}" for p in papers[:5])
         repo_ctx = "\n".join(f"- {getattr(r,'full_name','')}: {getattr(r,'description','')[:160]} | {getattr(r,'html_url','')}" for r in repos[:5])
-        prompt = f"""你是 AI 架構研究員。請從今日素材中挑選一個最具代表性的「最新 AI 技術架構」做深度拆解。
-請使用繁體中文，避免空泛口號；必須清楚說明架構元件、資料流、控制流與部署考量。不可編造不存在的產品能力或實驗數字。
+        topic_rule = (
+            f"唯一指定拆解主題：{forced_topic}。不得改選其他主題；今日素材僅供背景參考。"
+            if forced_topic
+            else "請從今日素材中挑選一個最具代表性的「最新 AI 技術架構」做深度拆解。"
+        )
+        if exclude_topics:
+            topic_rule += " 不得重複以下已用過的主題：" + "、".join(exclude_topics[:40]) + "。"
+        prompt = f"""你是 AI 架構研究員。{topic_rule}
+所有輸出欄位（除 URL 與專有名詞）都必須使用繁體中文；禁止整段英文說明。英文專有名詞後請補上繁體中文說明。
+避免空泛口號；必須清楚說明架構元件、資料流、控制流與部署考量。不可編造不存在的產品能力或實驗數字。
 輸出 JSON，鍵：
 name(架構名稱),
 rationale(為何今日選它,120-220字),
@@ -395,13 +411,32 @@ reference_urls(陣列,1-6個https URL,優先使用今日素材中的真實URL)�
                 "例2：臨床流程代理。輸入病歷、檢驗結果與院內指引，代理協助整理待辦、提醒檢查缺漏並草擬衛教說明。效益是提升流程效率；風險涉及病患隱私、存取控制與法規遵循。"
             )
 
+        def enforce_traditional(value: object, fallback: str) -> str:
+            """攔截模型誤輸出英文段落；必要時請 Furen-large 翻譯成繁體中文。"""
+            text = _clip(value, 4000)
+            if _cjk_ratio(text) >= 0.35:
+                return text
+            translated = _clip(self._chat(
+                "請將以下文字完整翻譯為流暢繁體中文，保留專有名詞與 URL，不要摘要、不要改寫架構含義：\n"
+                + text[:3000],
+                model="large", max_tokens=2200,
+            ), 4000)
+            if _cjk_ratio(translated) >= 0.35:
+                return translated
+            return fallback
+
+        if forced_topic:
+            name = _clip(forced_topic, 200)
+        elif _cjk_ratio(name) < 0.2:
+            name = enforce_traditional(name, "多模態 AI 代理架構")
+
         return {
             "name": name,
-            "rationale": _clip(data.get("rationale", ""), 1200) or "依今日新聞、論文與 GitHub 專案的共同趨勢，選擇此架構作為代表性技術。",
-            "principle": principle,
-            "applications_maritime": maritime,
-            "applications_medical": medical,
-            "applications_general": _clip(data.get("applications_general", ""), 1800) or "例1：企業知識助理，輸入內部文件與工單，代理檢索並生成可追溯答案。例2：軟體工程代理，輸入 issue 與程式碼庫，協助定位 bug、產生修補草稿與測試建議，但需人工審查。",
-            "limitations": _clip(data.get("limitations", ""), 1600) or "限制包括模型幻覺、資料品質不穩、跨系統整合成本高、即時性不足與權限治理複雜。高風險場景必須保留人工覆核、完整稽核紀錄與明確責任邊界。",
+            "rationale": enforce_traditional(data.get("rationale", ""), "依今日新聞、論文與 GitHub 專案的共同趨勢，選擇此架構作為代表性技術。"),
+            "principle": enforce_traditional(principle, principle if _cjk_ratio(principle) >= 0.35 else "本架構以感知、推理、工具協作、記憶與監控五層組成，需依實際部署環境調整。"),
+            "applications_maritime": enforce_traditional(maritime, maritime if _cjk_ratio(maritime) >= 0.35 else "海事應用需結合船舶感測資料與港務規則，並保留人工覆核。"),
+            "applications_medical": enforce_traditional(medical, medical if _cjk_ratio(medical) >= 0.35 else "醫療應用涉及病患隱私與責任歸屬，必須保留醫護人員最終簽核。"),
+            "applications_general": enforce_traditional(data.get("applications_general", ""), "例1：企業知識助理，檢索內部文件並生成可追溯答案。例2：軟體工程代理，協助定位問題與產生修補草稿，但需人工審查。"),
+            "limitations": enforce_traditional(data.get("limitations", ""), "限制包括模型幻覺、資料品質不穩、跨系統整合成本高、即時性不足與權限治理複雜。"),
             "reference_urls": refs or ["https://arxiv.org/"],
         }

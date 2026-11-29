@@ -245,7 +245,8 @@ class DailyPipeline:
                         }
 
                 tech_data = writer.write_tech_arch(
-                    date_str=day.isoformat(), news=news_sel.items, papers=paper_sel.items, repos=repo_sel.items
+                    date_str=day.isoformat(), news=news_sel.items, papers=paper_sel.items, repos=repo_sel.items,
+                    exclude_topics=self._prior_tech_names(day),
                 ) if writer else self._fallback_tech(news_sel.items, paper_sel.items)
                 tech = TechArchItem(**tech_data)
 
@@ -342,14 +343,36 @@ class DailyPipeline:
 
         return report
 
+    def _prior_tech_names(self, day: date) -> list[str]:
+        """取出近期已用過的架構主題，避免每日深度拆解重複選題。"""
+        from core.paths import tech_path
+        used: list[str] = []
+        paths = sorted(
+            (p for p in self.root.glob("[0-7]/*/04_AI技術架構_深度拆解.md") if p.parent.name != day.isoformat()),
+            key=lambda p: p.parent.name,
+            reverse=True,
+        )
+        for p in paths[:40]:
+            try:
+                first = p.read_text(encoding="utf-8").splitlines()[0]
+            except OSError:
+                continue
+            if first.startswith("# AI 技術架構深度拆解："):
+                name = first.split("：", 1)[1].strip()
+                if name:
+                    used.append(name)
+        return used
+
     def _generate_arch_image(self, bundle: DailyBundle, day: date) -> str | None:
         try:
             from core.paths import assets_dir, safe_join
             prompt = (
-                f"Technical architecture diagram, clean vector infographic, white background, "
-                f"topic: {bundle.tech.name if bundle.tech else 'AI architecture'}. "
-                "Show modules: input/perception, model/reasoning, tools/agents, memory, output, safety guardrails. "
-                "Minimal labels, professional blue-gray style."
+                "Technical architecture diagram, clean vector infographic, white background. "
+                "ALL TEXT LABELS MUST BE IN ENGLISH ONLY. Absolutely no Chinese characters or other non-Latin text in the image. "
+                f"Topic (translate to English if needed): {bundle.tech.name if bundle.tech else 'AI architecture'}. "
+                "Show labeled boxes and arrows for: Input/Perception, Model/Reasoning, Tools/Agents, Memory, Output, Safety Guardrails. "
+                "Use short English nouns such as SENSORS, LLM, TOOL API, VECTOR DB, ACTUATORS, GUARDRAILS. "
+                "Minimal clean English labels, professional blue-gray style, no decorative text."
             )
             result = self.writer.client.image(prompt, size="1024x1024")
             item = result[0] if isinstance(result, list) else (result.get("data") or [{}])[0]
