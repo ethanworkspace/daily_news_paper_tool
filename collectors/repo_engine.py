@@ -25,7 +25,7 @@ from collectors.repo_parse import (
     github_repo_full_name,
 )
 from collectors.repo_sources import RepoSources
-from core.dedupe import Deduper, extract_arxiv_id, is_similar_title, make_keys, paper_identity_keys
+from core.dedupe import Deduper, TitleIndex, extract_arxiv_id, is_similar_title, make_keys, paper_identity_keys
 from core.models import RepoItem, SchemaError
 from core.timewin import is_future, is_within_window, now_utc, parse_datetime, to_utc
 
@@ -401,7 +401,11 @@ class RepoEngine:
         min_quality_score: int = REPO_MIN_QUALITY_SCORE,
         exclude_collections: bool = REPO_EXCLUDE_COLLECTIONS,
         enrich_limit: int = REPO_ENRICH_LIMIT,
+        history_keys: Iterable[str] | None = None,
+        history_titles: Iterable[str] | None = None,
     ) -> None:
+        self.history_keys = set(history_keys or [])
+        self.history_index = TitleIndex(history_titles or [])
         self.sources = sources or RepoSources()
         self.queries = REPO_QUERIES if queries is None else queries
         self.max_per_source = max_per_source
@@ -847,7 +851,7 @@ class RepoEngine:
         return True
 
     def _filter_and_dedupe(self, candidates: list[RepoCandidate], reference: datetime) -> tuple[list[RepoItem], list[dict]]:
-        deduper = Deduper()
+        deduper = Deduper().seed(self.history_keys)
         kept: list[RepoItem] = []
         rejected: list[dict] = []
 
@@ -930,6 +934,9 @@ class RepoEngine:
                 continue
 
             keys = make_keys(repo=item.full_name, url=item.html_url, title=item.full_name)
+            if any(k in self.history_keys for k in keys) or self.history_index.similar(item.full_name):
+                rejected.append({"title": cand.full_name, "reason": "historical_duplicate", "source": "github"})
+                continue
             if not deduper.add(*keys):
                 rejected.append({"title": cand.full_name, "reason": "duplicate", "source": "github"})
                 continue

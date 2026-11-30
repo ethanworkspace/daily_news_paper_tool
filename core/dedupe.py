@@ -164,6 +164,33 @@ def make_keys(
     return keys
 
 
+class TitleIndex:
+    """歷史標題索引：先用長度與指紋快速排除，再檢查相似標題。"""
+
+    def __init__(self, titles: Iterable[object]) -> None:
+        self._items = [(title_fingerprint(t), str(t)) for t in titles if t]
+
+    def similar(self, title: object) -> bool:
+        fingerprint = title_fingerprint(title)
+        if not fingerprint:
+            return False
+        for old_fingerprint, old_title in self._items:
+            if not old_fingerprint:
+                continue
+            short_fp, long_fp = sorted(
+                (fingerprint, old_fingerprint), key=len
+            )
+            if len(short_fp) / max(len(long_fp), 1) < 0.8:
+                continue
+            if short_fp == long_fp:
+                return True
+            if len(short_fp) >= 12 and short_fp in long_fp:
+                return True
+            if SequenceMatcher(None, fingerprint, old_fingerprint).ratio() >= 0.92:
+                return True
+        return False
+
+
 class Deduper:
     """記住已出現的鍵；`add` 回傳 True 表示這是新項目。"""
 
@@ -175,6 +202,11 @@ class Deduper:
 
     def seen(self, *keys: object) -> bool:
         return any(str(k) in self._seen for k in keys if k)
+
+    def seed(self, keys: Iterable[object]) -> "Deduper":
+        """預載歷史鍵；回傳自身方便串接。"""
+        self._seen.update(str(k) for k in keys if k)
+        return self
 
     def add(self, *keys: object) -> bool:
         cleaned = [str(k) for k in keys if k]

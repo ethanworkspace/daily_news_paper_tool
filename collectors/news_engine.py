@@ -26,7 +26,7 @@ from config import (
     NEWS_QUERIES,
     NEWS_ROBOTS_CHECK,
 )
-from core.dedupe import Deduper, is_similar_title, make_keys
+from core.dedupe import Deduper, TitleIndex, is_similar_title, make_keys
 from core.models import CROSS_DOMAIN, DOMAINS, NewsItem, SchemaError
 from core.timewin import (
     is_acceptable_when_stale,
@@ -315,7 +315,11 @@ class NewsEngine:
         min_cross: int = 3,
         min_maritime: int = 1,
         allow_stale: bool = False,
+        history_keys: Iterable[str] | None = None,
+        history_titles: Iterable[str] | None = None,
     ):
+        self.history_keys = set(history_keys or [])
+        self.history_index = TitleIndex(history_titles or [])
         self.fetcher = fetcher or SafeHttpFetcher()
         self.queries = NEWS_QUERIES if queries is None else queries
         self.feeds = NEWS_FEEDS if feeds is None else feeds
@@ -411,7 +415,7 @@ class NewsEngine:
         return parsed
 
     def _filter(self, raw_items: list[RawNews], reference: datetime) -> tuple[list[NewsItem], list[dict]]:
-        deduper = Deduper()
+        deduper = Deduper().seed(self.history_keys)
         kept: list[NewsItem] = []
         rejected: list[dict] = []
 
@@ -463,6 +467,9 @@ class NewsEngine:
                 continue
 
             keys = make_keys(url=raw.url, title=raw.title)
+            if any(k in self.history_keys for k in keys) or self.history_index.similar(raw.title):
+                rejected.append({"title": raw.title[:160], "reason": "historical_duplicate", "source": raw.source})
+                continue
             if not deduper.add(*keys):
                 rejected.append({"title": raw.title[:160], "reason": "duplicate", "source": raw.source})
                 continue

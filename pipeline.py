@@ -18,6 +18,8 @@ from config import (
     PAPER_MIN_MARITIME,
     REPO_MIN_MARITIME,
 )
+from core.dedupe import TitleIndex
+from core.history import collect_history_index
 from core.logging_utils import setup_logger
 from core.manifest import RunManifest
 from core.models import DailyBundle, SchemaError, TechArchItem
@@ -84,6 +86,7 @@ class DailyPipeline:
     ) -> dict[str, Any]:
         day = _target_day(target)
         reference = end_of_day_utc(day)
+        self._apply_history_exclusions(day)
         manifest = RunManifest(target_date=day.isoformat())
         report: dict[str, Any] = {
             "date": day.isoformat(),
@@ -244,10 +247,14 @@ class DailyPipeline:
                             "architecture": "（待補充：需模型或人工分析 README/程式結構）",
                         }
 
-                tech_data = writer.write_tech_arch(
-                    date_str=day.isoformat(), news=news_sel.items, papers=paper_sel.items, repos=repo_sel.items,
-                    exclude_topics=self._prior_tech_names(day),
-                ) if writer else self._fallback_tech(news_sel.items, paper_sel.items)
+                if writer:
+                    tech_data = writer.write_tech_arch(
+                        date_str=day.isoformat(), news=news_sel.items, papers=paper_sel.items, repos=repo_sel.items,
+                        exclude_topics=self._prior_tech_names(day),
+                    )
+                else:
+                    tech_data = self._fallback_tech(news_sel.items, paper_sel.items, repo_sel.items)
+                tech_data = self._anchor_tech_to_repo(tech_data, repo_sel.items)
                 tech = TechArchItem(**tech_data)
 
             if writer:
@@ -343,6 +350,37 @@ class DailyPipeline:
 
         return report
 
+    def _apply_history_exclusions(self, day: date) -> None:
+        """把所有既有日期的項目當成歷史，避免管線再產出跨日期重複內容。"""
+        keys, titles = collect_history_index(self.root, exclude_day=day.isoformat())
+        for engine in (self.news_engine, self.paper_engine, self.repo_engine):
+            if not hasattr(engine, "history_keys"):
+                continue
+            engine.history_keys = set(keys)
+            engine.history_index = TitleIndex(titles)
+        report_note = f"history_exclusions={len(keys)}"
+        logger.info(report_note)
+
+    @staticmethod
+    def _anchor_tech_to_repo(tech_data: dict[str, Any], repos: list[Any]) -> dict[str, Any]:
+        """強制技術拆解綁定當日真實 GitHub repo；沒有 repo 時不得產生解說。"""
+        anchors = [r for r in repos if getattr(r, "html_url", "")]
+        if not anchors:
+            raise RuntimeError("當日沒有 GitHub repo，依法不產生 AI 技術架構解說")
+        data = dict(tech_data)
+        repo = anchors[0]
+        refs = [str(u).strip() for u in (data.get("reference_urls") or []) if str(u).strip().startswith("http")]
+        if repo.html_url not in refs:
+            refs.insert(0, repo.html_url)
+        data["reference_urls"] = list(dict.fromkeys(refs))[:6]
+        data["related_repos"] = [r.html_url for r in anchors[:5]]
+        name = str(repo.full_name or repo.html_url)
+        note = f"對應實作錨點為 GitHub 專案 {name}（{repo.html_url}），可對照本拆解的模組與資料流。"
+        rationale = str(data.get("rationale") or "").strip()
+        if name not in rationale:
+            data["rationale"] = (rationale + " " + note).strip()[:1200]
+        return data
+
     def _prior_tech_names(self, day: date) -> list[str]:
         """取出近期已用過的架構主題，避免每日深度拆解重複選題。"""
         from core.paths import tech_path
@@ -389,8 +427,10 @@ class DailyPipeline:
             return None
 
     @staticmethod
-    def _fallback_tech(news: list[Any], papers: list[Any]) -> dict[str, Any]:
+    def _fallback_tech(news: list[Any], papers: list[Any], repos: list[Any] | None = None) -> dict[str, Any]:
         refs = []
+        for r in (repos or [])[:2]:
+            if getattr(r, "html_url", ""): refs.append(r.html_url)
         for p in papers[:3]:
             if getattr(p, "url", ""): refs.append(p.url)
         for n in news[:4]:

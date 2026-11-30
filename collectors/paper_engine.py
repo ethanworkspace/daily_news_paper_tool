@@ -17,7 +17,7 @@ from config import (
 from collectors.news_engine import is_ai_related, is_maritime_text
 from collectors.paper_parse import PaperCandidate, extract_github_urls, first_github_url
 from collectors.paper_sources import PaperSources
-from core.dedupe import Deduper, is_similar_title, make_keys, normalize_doi
+from core.dedupe import Deduper, TitleIndex, is_similar_title, make_keys, normalize_doi
 from core.models import PaperItem, SchemaError
 from core.timewin import is_future, is_within_window, now_utc, to_utc
 
@@ -193,7 +193,11 @@ class PaperEngine:
         enrich_limit: int = 8,
         fulltext_max_chars: int = PAPER_FULLTEXT_MAX_CHARS,
         allow_stale: bool = False,
+        history_keys: Iterable[str] | None = None,
+        history_titles: Iterable[str] | None = None,
     ) -> None:
+        self.history_keys = set(history_keys or [])
+        self.history_index = TitleIndex(history_titles or [])
         self.sources = sources or PaperSources()
         self.queries = PAPER_QUERIES if queries is None else queries
         self.max_per_source = max_per_source
@@ -326,7 +330,7 @@ class PaperEngine:
     def _filter_and_dedupe(
         self, candidates: list[PaperCandidate], reference: datetime
     ) -> tuple[list[PaperItem], list[dict]]:
-        deduper = Deduper()
+        deduper = Deduper().seed(self.history_keys)
         kept: list[PaperItem] = []
         rejected: list[dict] = []
 
@@ -360,6 +364,9 @@ class PaperEngine:
                 continue
 
             keys = make_keys(url=item.url, title=item.title, doi=item.doi, arxiv_id=item.arxiv_id)
+            if any(k in self.history_keys for k in keys) or self.history_index.similar(item.title):
+                rejected.append({"title": cand.title[:160], "reason": "historical_duplicate", "source": cand.source_name})
+                continue
             if not deduper.add(*keys):
                 rejected.append({"title": cand.title[:160], "reason": "duplicate", "source": cand.source_name})
                 continue
