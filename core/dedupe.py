@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 from typing import Callable, Iterable, TypeVar
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -164,28 +165,52 @@ def make_keys(
     return keys
 
 
+_TITLE_NGRAM = 4
+
+
+def _title_ngrams(fingerprint: str) -> set[str]:
+    if not fingerprint:
+        return set()
+    if len(fingerprint) <= _TITLE_NGRAM:
+        return {fingerprint}
+    return {fingerprint[i:i + _TITLE_NGRAM] for i in range(len(fingerprint) - _TITLE_NGRAM + 1)}
+
+
 class TitleIndex:
-    """歷史標題索引：先用長度與指紋快速排除，再檢查相似標題。"""
+    """歷史標題索引：以 character n-gram 反向索引快速縮小相似候選。"""
 
     def __init__(self, titles: Iterable[object]) -> None:
         self._items: list[tuple[str, str]] = []
+        self._grams: list[set[str]] = []
+        self._postings: dict[str, set[int]] = defaultdict(set)
         for title in titles:
             self.add(title)
 
     def add(self, title: object) -> None:
-        if title:
-            self._items.append((title_fingerprint(title), str(title)))
+        fingerprint = title_fingerprint(title)
+        if not fingerprint:
+            return
+        index = len(self._items)
+        grams = _title_ngrams(fingerprint)
+        self._items.append((fingerprint, str(title)))
+        self._grams.append(grams)
+        for gram in grams:
+            self._postings[gram].add(index)
 
     def similar(self, title: object) -> bool:
         fingerprint = title_fingerprint(title)
         if not fingerprint:
             return False
-        for old_fingerprint, old_title in self._items:
-            if not old_fingerprint:
+        grams = _title_ngrams(fingerprint)
+        counts: Counter[int] = Counter()
+        for gram in grams:
+            counts.update(self._postings.get(gram, ()))
+        min_shared = 2 if len(fingerprint) > 8 else 1
+        for index, shared in counts.items():
+            if shared < min_shared:
                 continue
-            short_fp, long_fp = sorted(
-                (fingerprint, old_fingerprint), key=len
-            )
+            old_fingerprint, _old_title = self._items[index]
+            short_fp, long_fp = sorted((fingerprint, old_fingerprint), key=len)
             if len(short_fp) / max(len(long_fp), 1) < 0.8:
                 continue
             if short_fp == long_fp:
