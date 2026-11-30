@@ -25,6 +25,7 @@ from core.manifest import RunManifest
 from core.models import DailyBundle, SchemaError, TechArchItem
 from core.paths import ensure_day_tree
 from core.security import redact_secrets
+from core.tech_refs import choose_anchor_repo, clean_references, tech_text, with_anchor_note
 from core.timewin import end_of_day_utc, parse_datetime
 from report.daily_reporter import embed_tech_image, write_bundle
 from summarizer.daily_writer import DailyWriter
@@ -254,7 +255,9 @@ class DailyPipeline:
                     )
                 else:
                     tech_data = self._fallback_tech(news_sel.items, paper_sel.items, repo_sel.items)
-                tech_data = self._anchor_tech_to_repo(tech_data, repo_sel.items)
+                tech_data = self._anchor_tech_to_repo(
+                    tech_data, repo_sel.items, paper_sel.items
+                )
                 tech = TechArchItem(**tech_data)
 
             if writer:
@@ -362,23 +365,23 @@ class DailyPipeline:
         logger.info(report_note)
 
     @staticmethod
-    def _anchor_tech_to_repo(tech_data: dict[str, Any], repos: list[Any]) -> dict[str, Any]:
+    def _anchor_tech_to_repo(
+        tech_data: dict[str, Any],
+        repos: list[Any],
+        papers: list[Any] | None = None,
+    ) -> dict[str, Any]:
         """強制技術拆解綁定當日真實 GitHub repo；沒有 repo 時不得產生解說。"""
         anchors = [r for r in repos if getattr(r, "html_url", "")]
         if not anchors:
             raise RuntimeError("當日沒有 GitHub repo，依法不產生 AI 技術架構解說")
         data = dict(tech_data)
-        repo = anchors[0]
-        refs = [str(u).strip() for u in (data.get("reference_urls") or []) if str(u).strip().startswith("http")]
-        if repo.html_url not in refs:
-            refs.insert(0, repo.html_url)
-        data["reference_urls"] = list(dict.fromkeys(refs))[:6]
-        data["related_repos"] = [r.html_url for r in anchors[:5]]
-        name = str(repo.full_name or repo.html_url)
-        note = f"對應實作錨點為 GitHub 專案 {name}（{repo.html_url}），可對照本拆解的模組與資料流。"
-        rationale = str(data.get("rationale") or "").strip()
-        if name not in rationale:
-            data["rationale"] = (rationale + " " + note).strip()[:1200]
+        text = tech_text(data)
+        repo = choose_anchor_repo(text, anchors) or anchors[0]
+        data["reference_urls"] = clean_references(
+            text, data.get("reference_urls") or [], anchors, papers or []
+        )
+        data["related_repos"] = [repo.html_url]
+        data["rationale"] = with_anchor_note(data.get("rationale"), repo)
         return data
 
     def _prior_tech_names(self, day: date) -> list[str]:

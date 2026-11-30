@@ -4,11 +4,12 @@
 - 讀取所有日期既有新聞／論文／repo，找出跨日期重複項。
 - 以真實公開來源（Google News RSS / OpenAlex / GitHub API）補進不重複項目。
 - 確保每日 10 新聞 / 5 論文 / 5 repo、海事論文與 repo 各 >= 2。
-- 為每日 AI 技術拆解補上「對應 GitHub Repo」，並重建每日匯報。
+- 修正每日 AI 技術拆解的參考來源：repo 連結只放參考來源，並重建每日匯報。
 
 用法：
     python tools/global_dedupe_repair.py build_pool
     python tools/global_dedupe_repair.py apply
+    python tools/global_dedupe_repair.py apply_refs  # 只修正技術參考來源與每日匯報
 """
 from __future__ import annotations
 
@@ -54,6 +55,12 @@ from core.dedupe import (  # noqa: E402
     make_keys,
     normalize_arxiv_id,
 )
+from core.tech_refs import (  # noqa: E402
+    apply_anchor_note,
+    choose_anchor_repo,
+    clean_references,
+    strip_anchor_note,
+)
 from core.models import (  # noqa: E402
     CROSS_DOMAIN,
     DailyBundle,
@@ -72,6 +79,8 @@ from core.paths import (  # noqa: E402
 )
 from core.timewin import end_of_day_utc, parse_datetime  # noqa: E402
 from report.daily_reporter import (  # noqa: E402
+    _link,
+    _short,
     render_digest_markdown,
     render_news_markdown,
     render_paper_markdown,
@@ -263,7 +272,7 @@ def parse_tech_file(path: Path) -> TechArchItem:
         applications_medical=section(text, "三、醫療領域應用（含實際例子）") or "（依原有技術拆解補充）",
         applications_general=section(text, "四、其他產業應用（含實際例子）") or "（依原有技術拆解補充）",
         limitations=section(text, "五、限制、風險與治理建議") or "（依原有技術拆解補充）",
-        reference_urls=refs or ["https://github.com/"],
+        reference_urls=refs,
     )
 
 
@@ -349,10 +358,11 @@ def parse_repo_file(path: Path) -> RepoItem:
     m = re.search(r"(?m)^# GitHub 專案 \d+：\s*(.+)$", text)
     full_name = m.group(1).strip() if m else path.stem
     stars_part = field(text, "Stars")
-    star_match = re.search(r"Stars：\s*(\d+)", stars_part)
+    # field() 已去掉「Stars：」前綴，這裡不能再要求一次前綴，否則星數會被解析成 0。
+    star_match = re.search(r"(\d+)", stars_part)
     fork_match = re.search(r"Forks：\s*(\d+)", stars_part)
     topics = [t.strip() for t in field(text, "Topics").split(",") if t.strip()]
-    quality_match = re.search(r"品質分數：\s*(\d+)", field(text, "品質分數"))
+    quality_match = re.search(r"(\d+)", field(text, "品質分數"))
     flags_match = re.search(r"\[([^\]]*)\]", field(text, "品質分數"))
     flags = [f.strip() for f in flags_match.group(1).split(",")] if flags_match else []
     readme = section(text, "README 摘錄（節選）")
@@ -767,23 +777,30 @@ def resolve_day(
     return news, papers, repos, replaced
 
 
-def ensure_tech_repo(path: Path, repos: list[RepoItem]) -> None:
+def normalize_tech_references(
+    path: Path, repos: list[RepoItem], papers: list[PaperItem]
+) -> None:
+    """移除獨立 repo 區塊，只保留能對應當日資料的參考來源。"""
     if not repos:
         return
     text = path.read_text(encoding="utf-8")
-    text = re.sub(r"(?ms)^## 對應 GitHub Repo\s*\n.*?(?=^##\s|\Z)", "", text).rstrip() + "\n"
-    repo = next((r for r in repos if r.html_url and r.html_url not in text), repos[0])
-    reason = (repo.description or "").strip()[:120] or "可做為本日架構元件的實作錨點"
-    block = (
-        "\n## 對應 GitHub Repo\n\n"
-        f"- {repo.html_url}：{repo.full_name} 做為本日技術拆解的對應實作。"
-        f"依公開描述可對照前述架構流程：{reason}。\n"
+    old_refs = [line[2:].strip() for line in section(text, "參考來源").splitlines()
+                if line.startswith("- http")]
+    text = re.sub(r"(?ms)^## 對應 GitHub Repo\s*\n.*?(?=^##\s|\Z)", "", text)
+    text = re.sub(r"(?ms)^## 參考來源\s*\n.*?(?=^##\s|\Z)", "", text).rstrip()
+
+    text = re.sub(
+        r"(?m)^(- 選題理由：).*$",
+        lambda m: m.group(1) + strip_anchor_note(m.group(0).split("：", 1)[-1]),
+        text,
+        count=1,
     )
-    marker = "## 參考來源"
-    if marker in text:
-        text = text.replace(marker, block.lstrip("\n") + "\n" + marker, 1)
-    else:
-        text = text.rstrip() + block
+    anchor = choose_anchor_repo(text, repos) or repos[0]
+    text = apply_anchor_note(text, anchor)
+    refs = clean_references(text, old_refs, repos, papers)
+    if not refs:
+        return
+    text = text.rstrip() + "\n\n## 參考來源\n" + "\n".join(f"- {u}" for u in refs) + "\n"
     atomic_write_text(path, text)
 
 
@@ -825,7 +842,7 @@ def write_day(
     tech_file = tech_path(ROOT, target)
     if not tech_file.exists():
         raise RuntimeError(f"{day} 缺少技術拆解，請先產生技術章節")
-    ensure_tech_repo(tech_file, repos)
+    normalize_tech_references(tech_file, repos, papers)
     tech = parse_tech_file(tech_file)
 
     bundle = DailyBundle(date=day, news=news, papers=papers, repos=repos, tech=tech)
@@ -886,14 +903,60 @@ def apply_pool() -> None:
     print(f"apply report: {report_path}")
 
 
+def patch_digest_tech(path: Path, tech: TechArchItem) -> None:
+    """只更新每日匯報的技術章節，不重寫其他項目。"""
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines)
+              if line.startswith("## AI 架構深度拆解")]
+    if not starts:
+        return
+    start = starts[0]
+    end = next((i for i in range(start + 1, len(lines))
+                if lines[i].startswith("## ")), len(lines))
+    kept = [
+        line for line in lines[start:end]
+        if not line.startswith("- 選題理由：") and not line.startswith("- 參考來源：")
+    ]
+    while kept and not kept[-1].strip():
+        kept.pop()
+    insert_at = 2 if len(kept) > 1 and kept[1].startswith("### ") else 1
+    kept.insert(insert_at, f"- 選題理由：{_short(tech.rationale, 160)}")
+    if tech.reference_urls:
+        refs = "；".join(_link(u) for u in tech.reference_urls[:3] if _link(u))
+        if refs:
+            kept.append(f"- 參考來源：{refs}")
+    lines[start:end] = kept + [""]
+    atomic_write_text(path, "\n".join(lines).rstrip() + "\n")
+
+
+def apply_refs() -> None:
+    """只修正 76 天技術拆解的 repo 錨點與參考來源，並同步每日匯報。"""
+    existing = load_existing()
+    for day in sorted(existing):
+        data = existing[day]
+        if not data["repos"]:
+            continue
+        target = parse_dt(day).date()
+        tech_file = tech_path(ROOT, target)
+        if not tech_file.exists():
+            raise RuntimeError(f"{day} 缺少技術拆解，請先產生技術章節")
+        normalize_tech_references(tech_file, data["repos"], data["papers"])
+        tech = parse_tech_file(tech_file)
+        patch_digest_tech(digest_path(ROOT, target), tech)
+        print(f"[refs] {day}: refs={tech.reference_urls}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("build_pool", "apply", "all"))
+    parser.add_argument("command", choices=("build_pool", "apply", "apply_refs", "all"))
     args = parser.parse_args()
     if args.command in ("build_pool", "all"):
         build_pool()
     if args.command in ("apply", "all"):
         apply_pool()
+    if args.command == "apply_refs":
+        apply_refs()
 
 
 if __name__ == "__main__":

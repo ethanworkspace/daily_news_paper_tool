@@ -13,6 +13,7 @@ from collectors.repo_parse import RepoCandidate
 from core.dedupe import TitleIndex, make_keys
 from core.history import collect_history_index
 from core.models import TechArchItem
+from core.tech_refs import clean_references, choose_anchor_repo, tech_text
 from pipeline import DailyPipeline
 from report.daily_reporter import render_tech_markdown
 from core.models import DailyBundle
@@ -145,6 +146,17 @@ class TestEngineHistoricalExclusion(unittest.TestCase):
 
 
 class TestTechRepoAnchor(unittest.TestCase):
+    class Repo:
+        def __init__(self, full_name="owner/maritime-ai", *, quality_score=0, stars=0):
+            self.full_name = full_name
+            self.html_url = f"https://github.com/{full_name}"
+            self.description = "maritime ai perception and reasoning"
+            self.topics = ["ai", "maritime"]
+            self.readme_excerpt = "computer vision and agent reasoning"
+            self.quality_score = quality_score
+            self.stars = stars
+            self.paired_paper = ""
+
     def _data(self):
         return {
             "name": "多模態 AI 代理架構",
@@ -159,24 +171,51 @@ class TestTechRepoAnchor(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             DailyPipeline._anchor_tech_to_repo(self._data(), [])
 
-    def test_anchor_injects_repo_url_and_related_repos(self):
-        class Repo:
-            full_name = "owner/maritime-ai"
-            html_url = "https://github.com/owner/maritime-ai"
+    def test_anchor_injects_repo_url_only_into_references(self):
+        repo = self.Repo()
+        data = DailyPipeline._anchor_tech_to_repo(self._data(), [repo])
+        self.assertEqual(data["reference_urls"][0], repo.html_url)
+        self.assertEqual(data["related_repos"], [repo.html_url])
+        self.assertIn(repo.full_name, data["rationale"])
+        self.assertNotIn("github.com/", data["rationale"])
 
-        data = DailyPipeline._anchor_tech_to_repo(self._data(), [Repo()])
-        self.assertIn(Repo.html_url, data["reference_urls"])
-        self.assertEqual(data["related_repos"], [Repo.html_url])
-        self.assertIn(Repo.full_name, data["rationale"])
+    def test_anchor_prefers_repo_named_in_tech_text(self):
+        data = self._data()
+        data["principle"] += " 實作錨點：owner/maritime-ai。"
+        mentioned = self.Repo("owner/maritime-ai", quality_score=1)
+        stronger = self.Repo("owner/high-quality", quality_score=10, stars=999999)
+        self.assertIs(choose_anchor_repo(tech_text(data), [stronger, mentioned]), mentioned)
 
-    def test_renderer_shows_repo_section(self):
-        tech = TechArchItem(**DailyPipeline._anchor_tech_to_repo(
-            self._data(),
-            [type("Repo", (), {"full_name": "owner/maritime-ai", "html_url": "https://github.com/owner/maritime-ai"})()],
-        ))
+    def test_clean_references_drops_unrelated_urls(self):
+        data = self._data()
+        data["principle"] += " 核心依據為 Knowledge-Driven Hull Form Design 論文。"
+        repo = self.Repo()
+        paper = type("Paper", (), {
+            "title": "Knowledge-Driven Hull Form Design",
+            "url": "https://doi.org/10.1234/hull",
+            "pdf_url": "",
+            "doi": "10.1234/hull",
+            "arxiv_id": "",
+        })()
+        refs = [
+            repo.html_url,
+            "https://doi.org/10.1234/hull",
+            "https://news.google.com/rss/articles/random",
+            "https://github.com/other-day/unrelated-repo",
+        ]
+        kept = clean_references(tech_text(data), refs, [repo], [paper])
+        self.assertEqual(kept, [repo.html_url, "https://doi.org/10.1234/hull"])
+
+    def test_renderer_keeps_repo_only_in_references(self):
+        repo = self.Repo()
+        tech = TechArchItem(**DailyPipeline._anchor_tech_to_repo(self._data(), [repo]))
         md = render_tech_markdown(tech, DailyBundle(date="2026-11-30"))
-        self.assertIn("## 對應 GitHub Repo", md)
-        self.assertIn("https://github.com/owner/maritime-ai", md)
+        self.assertNotIn("## 對應 GitHub Repo", md)
+        self.assertIn("## 參考來源", md)
+        ref_section = md.split("## 參考來源", 1)[1]
+        self.assertIn(repo.html_url, ref_section)
+        body = md.split("## 參考來源", 1)[0]
+        self.assertNotIn("github.com/", body)
 
 
 if __name__ == "__main__":

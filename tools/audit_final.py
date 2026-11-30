@@ -20,7 +20,9 @@ from tools.global_dedupe_repair import (  # noqa: E402
     keys_of,
     load_existing,
     parse_tech_file,
+    section,
 )
+from core.tech_refs import has_github_outside_refs, paper_reference_urls  # noqa: E402
 
 
 def audit() -> dict:
@@ -59,11 +61,30 @@ def audit() -> dict:
             errors.append({"day": day, "kind": "tech", "error": "missing"})
         else:
             tech_text = tech_files[0].read_text(encoding="utf-8")
-            repo_urls = {r.html_url for r in data["repos"] if r.html_url}
-            anchors = [u for u in repo_urls if u and u in tech_text]
+            repo_urls = {r.html_url.rstrip("/") for r in data["repos"] if r.html_url}
+            paper_urls: set[str] = set()
+            for p in data["papers"]:
+                paper_urls.update(paper_reference_urls(p))
+            ref_lines = [
+                line[2:].strip()
+                for line in section(tech_text, "參考來源").splitlines()
+                if line.startswith("- http")
+            ]
+            ref_urls = {u.rstrip("/") for u in ref_lines}
+            anchors = sorted(ref_urls & repo_urls)
             entry["tech_repo_anchor"] = len(anchors)
             if not anchors:
                 errors.append({"day": day, "kind": "tech", "error": "no_repo_anchor"})
+            if "## 對應 GitHub Repo" in tech_text:
+                errors.append({"day": day, "kind": "tech", "error": "standalone_repo_section"})
+            if has_github_outside_refs(tech_text):
+                errors.append({"day": day, "kind": "tech", "error": "github_outside_references"})
+            invalid = sorted(ref_urls - repo_urls - paper_urls)
+            if invalid:
+                errors.append({
+                    "day": day, "kind": "tech", "error": "invalid_references",
+                    "urls": invalid[:5],
+                })
             images = [f / "assets" / "04_architecture.png" for f in folders]
             images = [p for p in images if p.exists() and p.stat().st_size > 1000]
             entry["image"] = bool(images)

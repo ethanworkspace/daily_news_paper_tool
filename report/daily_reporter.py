@@ -141,6 +141,7 @@ def render_repo_markdown(item: Any, index: int, bundle_date: str) -> str:
 
 
 def render_tech_markdown(tech: Any, bundle: DailyBundle) -> str:
+    refs = [u for u in dict.fromkeys(tech.reference_urls or []) if _link(u)]
     return "\n".join([
         f"# AI 技術架構深度拆解：{tech.name}",
         "",
@@ -162,14 +163,8 @@ def render_tech_markdown(tech: Any, bundle: DailyBundle) -> str:
         "## 五、限制、風險與治理建議",
         _md_escape(tech.limitations) or "（待補充）",
         "",
-        "## 對應 GitHub Repo",
-        *( [f"- {_link(u)}" for u in (
-            list(getattr(tech, "related_repos", None) or [])
-            or [u for u in (tech.reference_urls or []) if "github.com/" in str(u).lower()]
-        ) if _link(u)] or ["- （當日無可用 repo，故不產生技術解說）"] ),
-        "",
         "## 參考來源",
-        *[f"- {_link(u)}" for u in (tech.reference_urls or []) if _link(u)],
+        *([f"- {_link(u)}" for u in refs] or ["- （當日無可用參考資料）"]),
         "",
     ]).strip() + "\n"
 
