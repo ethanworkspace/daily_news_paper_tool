@@ -47,7 +47,7 @@ from collectors.repo_parse import (  # noqa: E402
 )
 from collectors.repo_sources import RepoSources  # noqa: E402
 from config import GITHUB_TOKEN, MAILTO_CONTACT  # noqa: E402
-from core.dedupe import Deduper, is_similar_title, make_keys  # noqa: E402
+from core.dedupe import Deduper, TitleIndex, is_similar_title, make_keys  # noqa: E402
 from core.models import (  # noqa: E402
     CROSS_DOMAIN,
     DailyBundle,
@@ -376,19 +376,19 @@ def fresh(item: Any, day: str, max_age: int, *, use_created: bool = False) -> bo
     return target - timedelta(days=max_age) <= value_day <= latest
 
 
-def is_used(item: Any, used_keys: set[str], used_titles: list[str]) -> bool:
+def is_used(item: Any, used_keys: set[str], used_index: TitleIndex) -> bool:
     keys = keys_of(item)
     if any(k in used_keys for k in keys):
         return True
-    title = title_of(item)
-    return any(is_similar_title(title, other) for other in used_titles[-400:])
+    return used_index.similar(title_of(item))
 
 
-def register(item: Any, used_keys: set[str], used_titles: list[str]) -> None:
+def register(item: Any, used_keys: set[str], used_titles: list[str], used_index: TitleIndex) -> None:
     used_keys.update(keys_of(item))
     title = title_of(item)
     if title:
         used_titles.append(title)
+        used_index.add(title)
 
 
 # --------------------------- 抓取真實候選 ---------------------------
@@ -560,7 +560,7 @@ def pick_candidate(
     day: str,
     kind: str,
     used_keys: set[str],
-    used_titles: list[str],
+    used_index: TitleIndex,
     same_day: list[Any],
     require_maritime: bool,
     require_cross: bool,
@@ -569,7 +569,7 @@ def pick_candidate(
     max_age = {"news": 14, "papers": 30, "repos": 365}[kind]
     candidates = [
         c for c in pool
-        if fresh(c, day, max_age, use_created=kind == "repos") and not is_used(c, used_keys, used_titles)
+        if fresh(c, day, max_age, use_created=kind == "repos") and not is_used(c, used_keys, used_index)
     ]
     # 同一天也不允許重複
     candidates = [c for c in candidates if not any(is_similar_title(title_of(c), title_of(s)) for s in same_day)]
@@ -618,8 +618,9 @@ def resolve_day(
     existing: dict[str, list[Any]],
     pool: dict[str, list[Any]],
     used_keys: set[str],
-    used_titles: list[str],
+    used_index: TitleIndex,
 ) -> tuple[list[NewsItem], list[PaperItem], list[RepoItem], dict[str, int]]:
+    used_titles: list[str] = []
     news: list[NewsItem] = []
     papers: list[PaperItem] = []
     repos: list[RepoItem] = []
@@ -633,12 +634,12 @@ def resolve_day(
             duplicate = any(k in used_keys for k in keys)
             if not duplicate:
                 title = title_of(item)
-                duplicate = any(is_similar_title(title, other) for other in used_titles[-400:])
+                duplicate = used_index.similar(title)
             if duplicate:
                 replaced[kind] += 1
                 continue
             selected.append(item)
-            register(item, used_keys, used_titles)
+            register(item, used_keys, used_titles, used_index)
 
         if kind == "repos" and len(selected) < 5:
             replaced["missing_repo"] += 5 - len(selected)
@@ -651,13 +652,13 @@ def resolve_day(
             need_cross = kind == "news" and cross_count < 3
             candidate = pick_candidate(
                 pool[kind], day=day, kind=kind, used_keys=used_keys,
-                used_titles=used_titles, same_day=selected,
+                used_index=used_index, same_day=selected,
                 require_maritime=need_maritime, require_cross=need_cross,
             )
             if candidate is None:
                 raise RuntimeError(f"{day} {kind} 候選不足：{len(selected)}/{target_count}")
             selected.append(candidate)
-            register(candidate, used_keys, used_titles)
+            register(candidate, used_keys, used_titles, used_index)
 
         # 再次確認海事硬配額；不足時用海事候選替換最末非海事項目。
         min_maritime = 2 if kind in ("papers", "repos") else 1
@@ -672,13 +673,13 @@ def resolve_day(
                 candidate = pick_candidate(
                     pool[kind], day=day, kind=kind,
                     used_keys=used_keys - {k for k in keys_of(selected[index])},
-                    used_titles=[t for t in used_titles if t != title_of(selected[index])],
+                    used_index=used_index,
                     same_day=[s for j, s in enumerate(selected) if j != index],
                     require_maritime=True, require_cross=False,
                 )
                 if candidate and is_maritime_item(candidate):
                     selected[index] = candidate
-                    register(candidate, used_keys, used_titles)
+                    register(candidate, used_keys, used_titles, used_index)
                     maritime_count += 1
                     if maritime_count >= min_maritime:
                         break
@@ -691,13 +692,13 @@ def resolve_day(
                     candidate = pick_candidate(
                         pool[kind], day=day, kind=kind,
                         used_keys=used_keys - {k for k in keys_of(selected[index])},
-                        used_titles=[t for t in used_titles if t != title_of(selected[index])],
+                        used_index=used_index,
                         same_day=[s for j, s in enumerate(selected) if j != index],
                         require_maritime=False, require_cross=True,
                     )
                     if candidate and is_cross_item(candidate):
                         selected[index] = candidate
-                        register(candidate, used_keys, used_titles)
+                        register(candidate, used_keys, used_titles, used_index)
                         cross_count += 1
                         if cross_count >= 3:
                             break
@@ -805,7 +806,7 @@ def apply_pool() -> None:
     existing = load_existing()
 
     used_keys: set[str] = set()
-    used_titles: list[str] = []
+    used_index = TitleIndex([])
     summary: list[dict[str, Any]] = []
     for day in sorted(existing):
         news, papers, repos, replaced = resolve_day(
@@ -813,7 +814,7 @@ def apply_pool() -> None:
             existing[day],
             {"news": news_pool.get(day, []), "papers": paper_pool, "repos": repo_pool},
             used_keys,
-            used_titles,
+            used_index,
         )
         write_day(day, news, papers, repos, replaced)
         summary.append({

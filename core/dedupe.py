@@ -168,7 +168,13 @@ class TitleIndex:
     """歷史標題索引：先用長度與指紋快速排除，再檢查相似標題。"""
 
     def __init__(self, titles: Iterable[object]) -> None:
-        self._items = [(title_fingerprint(t), str(t)) for t in titles if t]
+        self._items: list[tuple[str, str]] = []
+        for title in titles:
+            self.add(title)
+
+    def add(self, title: object) -> None:
+        if title:
+            self._items.append((title_fingerprint(title), str(title)))
 
     def similar(self, title: object) -> bool:
         fingerprint = title_fingerprint(title)
