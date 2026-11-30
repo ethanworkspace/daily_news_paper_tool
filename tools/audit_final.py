@@ -22,18 +22,31 @@ from tools.global_dedupe_repair import (  # noqa: E402
     parse_tech_file,
     section,
 )
-from core.tech_refs import has_github_outside_refs, paper_reference_urls  # noqa: E402
+from core.tech_arch import display_name, load_registry  # noqa: E402
+from core.tech_refs import has_github_outside_refs  # noqa: E402
+
+
+def _digest_tech_section(text: str) -> str:
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines) if line.startswith("## AI 架構深度拆解")]
+    if not starts:
+        return ""
+    start = starts[0]
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    return "\n".join(lines[start:end])
 
 
 def audit() -> dict:
     days = all_days()
     existing = load_existing()
+    registry = load_registry()
     seen: dict[str, list[str]] = defaultdict(list)
     errors: list[dict] = []
     summary: list[dict] = []
 
     for day in days:
         entry = {"day": day}
+        meta = registry.get(day)
         data = existing[day]
         for kind, expected in (("news", 10), ("papers", 5), ("repos", 5)):
             items = data[kind]
@@ -61,30 +74,51 @@ def audit() -> dict:
             errors.append({"day": day, "kind": "tech", "error": "missing"})
         else:
             tech_text = tech_files[0].read_text(encoding="utf-8")
-            repo_urls = {r.html_url.rstrip("/") for r in data["repos"] if r.html_url}
-            paper_urls: set[str] = set()
-            for p in data["papers"]:
-                paper_urls.update(paper_reference_urls(p))
-            ref_lines = [
-                line[2:].strip()
-                for line in section(tech_text, "參考來源").splitlines()
-                if line.startswith("- http")
-            ]
-            ref_urls = {u.rstrip("/") for u in ref_lines}
-            anchors = sorted(ref_urls & repo_urls)
-            entry["tech_repo_anchor"] = len(anchors)
-            if not anchors:
-                errors.append({"day": day, "kind": "tech", "error": "no_repo_anchor"})
+            if not meta:
+                errors.append({"day": day, "kind": "tech", "error": "registry_anchor_missing"})
+            else:
+                full_name = str(meta.get("full_name") or "")
+                anchor_url = str(meta.get("html_url") or "").rstrip("/")
+                paper_urls = {
+                    str(u).strip()
+                    for u in (meta.get("paper_urls") or [])
+                    if str(u).strip().startswith(("https://arxiv.org/", "https://doi.org/"))
+                }
+                expected_refs = {anchor_url, *paper_urls}
+                ref_lines = [
+                    line[2:].strip()
+                    for line in section(tech_text, "參考來源").splitlines()
+                    if line.startswith("- http")
+                ]
+                ref_urls = {u.rstrip("/") for u in ref_lines}
+                entry["tech_repo_anchor"] = int(anchor_url in ref_urls)
+                if anchor_url not in ref_urls:
+                    errors.append({"day": day, "kind": "tech", "error": "no_repo_anchor", "url": anchor_url})
+                invalid = sorted(ref_urls - expected_refs)
+                missing = sorted(expected_refs - ref_urls)
+                if invalid:
+                    errors.append({
+                        "day": day, "kind": "tech", "error": "invalid_references",
+                        "urls": invalid[:5],
+                    })
+                if missing:
+                    errors.append({
+                        "day": day, "kind": "tech", "error": "missing_references",
+                        "urls": missing[:5],
+                    })
+                if full_name not in tech_text:
+                    errors.append({"day": day, "kind": "tech", "error": "anchor_not_in_text", "repo": full_name})
+                expected_title = f"# AI 技術架構深度拆解：{display_name(meta)}"
+                if not tech_text.startswith(expected_title):
+                    errors.append({"day": day, "kind": "tech", "error": "title_mismatch", "expected": expected_title})
+                for marker in ("【1. 輸入與感知層】", "【2. 模型推理層】", "【3. 工具與代理協作層】",
+                               "【4. 記憶與資料層】", "【5. 輸出與監控層】"):
+                    if marker not in tech_text:
+                        errors.append({"day": day, "kind": "tech", "error": "missing_layer", "marker": marker})
             if "## 對應 GitHub Repo" in tech_text:
                 errors.append({"day": day, "kind": "tech", "error": "standalone_repo_section"})
             if has_github_outside_refs(tech_text):
                 errors.append({"day": day, "kind": "tech", "error": "github_outside_references"})
-            invalid = sorted(ref_urls - repo_urls - paper_urls)
-            if invalid:
-                errors.append({
-                    "day": day, "kind": "tech", "error": "invalid_references",
-                    "urls": invalid[:5],
-                })
             images = [f / "assets" / "04_architecture.png" for f in folders]
             images = [p for p in images if p.exists() and p.stat().st_size > 1000]
             entry["image"] = bool(images)
@@ -95,6 +129,14 @@ def audit() -> dict:
         entry["digest"] = digest_path.exists()
         if not entry["digest"]:
             errors.append({"day": day, "kind": "digest", "error": "missing"})
+        elif meta:
+            digest_text = digest_path.read_text(encoding="utf-8")
+            digest_tech = _digest_tech_section(digest_text)
+            if str(meta.get("full_name") or "") not in digest_tech:
+                errors.append({
+                    "day": day, "kind": "digest", "error": "tech_anchor_missing",
+                    "repo": meta.get("full_name"),
+                })
         summary.append(entry)
 
     duplicates = {

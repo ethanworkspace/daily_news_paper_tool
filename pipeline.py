@@ -25,6 +25,7 @@ from core.manifest import RunManifest
 from core.models import DailyBundle, SchemaError, TechArchItem
 from core.paths import ensure_day_tree
 from core.security import redact_secrets
+from core.tech_arch import build_tech as build_registry_tech, load_registry
 from core.tech_refs import choose_anchor_repo, clean_references, tech_text, with_anchor_note
 from core.timewin import end_of_day_utc, parse_datetime
 from report.daily_reporter import embed_tech_image, write_bundle
@@ -248,16 +249,22 @@ class DailyPipeline:
                             "architecture": "（待補充：需模型或人工分析 README/程式結構）",
                         }
 
-                if writer:
-                    tech_data = writer.write_tech_arch(
-                        date_str=day.isoformat(), news=news_sel.items, papers=paper_sel.items, repos=repo_sel.items,
-                        exclude_topics=self._prior_tech_names(day),
-                    )
+                registry = load_registry()
+                day_key = day.isoformat()
+                if day_key in registry:
+                    # 已建立 registry 的日期：文章完全由該日真實 repo 的 GitHub metadata / README 推導。
+                    tech_data = build_registry_tech(day_key, registry[day_key])
                 else:
-                    tech_data = self._fallback_tech(news_sel.items, paper_sel.items, repo_sel.items)
-                tech_data = self._anchor_tech_to_repo(
-                    tech_data, repo_sel.items, paper_sel.items
-                )
+                    if writer:
+                        tech_data = writer.write_tech_arch(
+                            date_str=day_key, news=news_sel.items, papers=paper_sel.items, repos=repo_sel.items,
+                            exclude_topics=self._prior_tech_names(day),
+                        )
+                    else:
+                        tech_data = self._fallback_tech(news_sel.items, paper_sel.items, repo_sel.items)
+                    tech_data = self._anchor_tech_to_repo(
+                        tech_data, repo_sel.items, paper_sel.items
+                    )
                 tech = TechArchItem(**tech_data)
 
             if writer:
@@ -407,13 +414,23 @@ class DailyPipeline:
     def _generate_arch_image(self, bundle: DailyBundle, day: date) -> str | None:
         try:
             from core.paths import assets_dir, safe_join
+            registry = load_registry().get(bundle.date)
+            if registry:
+                anchor = str(registry.get("full_name") or "")
+                topics = [str(t) for t in (registry.get("topics") or [])[:8]]
+                keyword_text = ", ".join(topics) if topics else anchor.rsplit("/", 1)[-1].upper()
+            else:
+                related = list((bundle.tech.related_repos if bundle.tech else None) or [])
+                anchor = related[0] if related else "AI architecture"
+                keyword_text = anchor.rsplit("/", 1)[-1].upper()
             prompt = (
                 "Technical architecture diagram, clean vector infographic, white background. "
                 "ALL TEXT LABELS MUST BE IN ENGLISH ONLY. Absolutely no Chinese characters or other non-Latin text in the image. "
-                f"Topic (translate to English if needed): {bundle.tech.name if bundle.tech else 'AI architecture'}. "
-                "Show labeled boxes and arrows for: Input/Perception, Model/Reasoning, Tools/Agents, Memory, Output, Safety Guardrails. "
-                "Use short English nouns such as SENSORS, LLM, TOOL API, VECTOR DB, ACTUATORS, GUARDRAILS. "
-                "Minimal clean English labels, professional blue-gray style, no decorative text."
+                f"Repository anchor: {anchor}. Repository-specific keywords: {keyword_text}. "
+                "Title the diagram with the repository name only. "
+                "Show labeled boxes and arrows for: INPUT / PERCEPTION, MODEL / REASONING, TOOLS / AGENTS, "
+                "MEMORY / DATA, OUTPUT / MONITORING, SAFETY AND HUMAN REVIEW. "
+                "Use short English nouns, no sentences, no decorative text, professional blue-gray style."
             )
             result = self.writer.client.image(prompt, size="1024x1024")
             item = result[0] if isinstance(result, list) else (result.get("data") or [{}])[0]

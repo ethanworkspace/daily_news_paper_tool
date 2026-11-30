@@ -236,7 +236,7 @@ def render_digest_markdown(bundle: DailyBundle, report: dict[str, Any]) -> str:
         lines.append(f"- 其他應用：{_short(t.applications_general, 120)}")
         lines.append(f"- 限制風險：{_short(t.limitations, 120)}")
         if t.reference_urls:
-            lines.append("- 參考來源：" + "；".join(_link(u) for u in t.reference_urls[:3] if _link(u)))
+            lines.append("- 參考來源：" + "；".join(_link(u) for u in t.reference_urls if _link(u)))
     lines.append("")
 
     lines.append("## 驗收摘要")
