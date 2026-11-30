@@ -1,0 +1,34 @@
+# 論文 02：UNVEILING THE PRECURSORS AND TRENDS OF NORTH AMERICAN WEATHER REGIMES WITH MACHINE LEARNING
+
+- 日期：2026-10-26
+- 來源層級：Tier 4（一般期刊）（海事）
+- 期刊/會議/來源：Digital Repository at the University of Maryland (University of Maryland College Park)
+- Venue：Digital Repository at the University of Maryland (University of Maryland College Park)
+- 發布時間：2026-10-27T00:00:00+00:00
+- URL：https://doi.org/10.13016/gngd-awok
+- PDF：
+- DOI：10.13016/gngd-awok
+- arXiv：
+- 影響指標：N/A (repository/preprint)
+- 影響指標來源：Repository source has no journal impact factor
+- 引用數：0
+- 解析程度：abstract / abstract
+- 全文來源：
+- 全文字數：5143（pages=0, ocr_pages=0）
+- GitHub/Code：
+- 配對 Repo：
+
+## 摘要
+North American weather regimes (WRs) are large-scale atmospheric circulation patterns that contribute to surface precipitation and temperature anomalies and to the likelihood of extremes over the United States, Canada, and Mexico. Forecasting these WRs at subseasonal lead times (two weeks to two months in advance), detecting long-term changes in their characteristics, and understanding their causal drivers across time scales remain active scientific challenges—addressing them would have profound societal benefits. This dissertation aims to leverage machine learning (ML) approaches, together with data from Earth system models and observational reanalyses, to advance our understanding of the (i) subseasonal predictability, (ii) trends, and (iii) causal precursors of North American WRs. This dissertation consists of five chapters. Chapter 1 provides a general introduction. Chapters 2–4 provide distinct scientific contributions related to the predictability, trends, and causal drivers of North American WRs and the large-scale circulation more broadly. Chapter 5 provides concluding remarks. In Chapter 2, we develop ML-based subseasonal forecasts of North American WRs using predictors from different Earth system components and—based on skill—study how the atmosphere, ocean, and land contribute to predictability. We confirm that atmospheric influences dominate predictive skill at shorter lead times (1–2 weeks), while oceanic and land influences become increasingly important beyond two weeks. Furthermore, we demonstrate that sources of subseasonal predictability vary substantially by boreal season and regime: for the Pacific Trough and Pacific Ridge regimes, oceanic signals associated with El Niño-Southern Oscillation and sea ice are most relevant during winter and fall; soil conditions are particularly important for predicting the Greenland High regime in winter and fall; and stratospheric variability plays a key role for the Pacific Ridge during winter. Our ML-based results not only corroborate established hypotheses regarding sources of subseasonal predictability but also highlight new processes that open pathways for future research, like the stratosphere-Pacific Ridge or soil-Greenland high relationships. In Chapter 3, we show that one of these regimes—the Pacific Trough—has experienced a significant increase in both frequency and duration over the past three quarters of a century during boreal winter and spring, amplifying heat extremes over northern North America. Beyond documenting these changes, we provide evidence suggesting that greenhouse gas forcing may have contributed to these increases, although Earth system models exhibit limitations in representing them. Our results underscore the importance of accurately representing long-term changes in the large-scale atmospheric circulation for understanding, attributing, and projecting regional climate extremes under global warming scenarios. Furthermore, our approach to linking changes in heat extremes with changes in WR characteristics presents new opportunities to study other types of events in models and observations. Chapter 4 extends beyond WRs to examine the drivers of mid-latitude large-scale circulation through a causal perspective. We develop a data-driven framework—Tracer of Causal Evolutions in Space and Time (TraCE-ST)—that estimates multivariate causal pathways leading to a specific event. TraCE-ST enables the identification of variables that play a significant causal role in an event's formation and the empirical estimation of their importance. Beyond a hierarchical validation with synthetic cases, we apply TraCE-ST to the blocking ridge responsible for the deadly 2021 Pacific Northwest heatwave, recovering previously identified formation mechanisms (e.g., latent heat release due to an atmospheric river and land pre-conditioning that intensified the ridge) while also revealing less-emphasized causal contributions. For instance, TraCE-ST suggests that ocean-surface fluxes the month prior to the heatwave played a more relevant role than previously thought, providing novel hypotheses for future studies. We demonstrate that data-driven causal tracking is an efficient complement to our current analysis and modeling tools, successfully synthesizing dynamical mechanisms and generating testable hypotheses, with broad potential to accelerate scientific discovery of the drivers of complex physical systems. As concluded in Chapter 5, through applying data-driven methods and the concept of WRs, this dissertation provides new insights into how multiple Earth system components shape our ability to predict WRs at the subseasonal time scale and how human emissions are changing the mid-latitude large-scale circulation and regional extremes—with implications for the general public and decision-makers. Furthermore, we introduce a novel causal discovery tool that could transform how we analyze the drivers of extremes in dynamical systems. Together, these advances offer new hypotheses and research directions to be pursued in the future, ultimately deepening our understanding of how the Earth system works.
+
+## 背景與目的
+本研究主題為「UNVEILING THE PRECURSORS AND TRENDS OF NORTH AMERICAN WEATHER REGIMES WITH MACHINE LEARNING」。North American weather regimes (WRs) are large-scale atmospheric circulation patterns that contribute to surface precipitation and temperature anomalies and to the likelihood of extremes over the United States, Canada, and Mexico. Forecasting these WRs at subseasonal lead times (two weeks to two months in advance), detecting long-term changes in their characteristics, and understanding their causal drivers across time scales remain active scientific challenges—addressing them would have profound societal benefits. 依目前可取得資料，本文的具體問題設定與貢獻細節仍需查閱原文引言與方法章節進一步確認。
+
+## 方法
+依目前可取得的摘要/全文摘錄，尚不足以完整還原方法細節。從可見資訊可初步判斷此研究與 UNVEILING THE PRECURSORS AND TRENDS OF NORTH AMERICAN WEATHER REGIMES WITH MACHINE LEARNING 相關，但模型架構、輸入輸出定義、核心模組機制、訓練目標與損失函數、最佳化流程、推論步驟及關鍵超參數等關鍵技術內容，仍需查閱原文方法章節、架構圖與實驗設定後才能可靠補齊；目前不宜臆測具體實作細節。
+
+## 結果
+摘錄未提供可驗證數字。依目前可取得資料，只能確認作者提出了相關方法方向與初步結論，但缺乏可核對的實驗指標、資料集規模、基線比較與消融結果，因此無法可靠總結量化成效。
+
+## 限制與展望
+依目前可取得資料，無法完整評估此研究的外部效度與部署成本。潛在限制可能包括資料代表性、基線比較公平性、計算資源需求、泛化能力與實際應用風險；後續需查閱原文實驗、附錄與限制說明確認。

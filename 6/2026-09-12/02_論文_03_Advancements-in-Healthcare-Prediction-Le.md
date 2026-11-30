@@ -14,9 +14,9 @@
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：1489（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 Healthcare refers to the delivery of health care services through various medical practices for the purposes of preventing, diagnosing, and treating illnesses. The professionals who are involved in delivering healthcare include doctors, nurses, pharmacists, and others. This is usually carried out in various settings such as hospitals, clinics, and community health centers. The main purpose of providing healthcare services is to ensure good health and prevent diseases. There are various means through which healthcare services can be paid for, various political policies affecting healthcare, and various cultural values influencing healthcare. However, the primary objective of this paper is to utilize Machine Learning (ML) models, including Extreme Gradient Boosting Classification (XGBC), Adaptive-boost learning Classifier (ADAC), and Histogram Gradient Boosting Classification (HGBC), in tandem with the Rhizotomy Optimization Algorithm (ROA), for healthcare prediction. In the pursuit of enhancing prediction accuracy, the decision was made to integrate these models with the ROA optimizer. As shown by the results, for the instances with abnormal circumstances, the XGRO algorithm has performed outstandingly, achieving an accuracy of 81.19%, and hence surpassing the XGBC algorithm, which has an accuracy of 79.91%, and also the ADRO algorithm with an accuracy of 79.31%. This shows the effectiveness of hybrid machine learning algorithms coupled with optimization techniques.

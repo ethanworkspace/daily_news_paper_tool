@@ -10,13 +10,13 @@
 - DOI：10.1109/tnnls.2026.3731090
 - arXiv：
 - 影響指標：N/A
-- 影響指標來源：
+- 影響指標來源：- 引用數：0
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：1782（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 Ship detection in synthetic aperture radar (SAR) imagery is a cornerstone of maritime surveillance, leveraging active microwave backscattering for all-weather target acquisition. However, the coherent imaging mechanism inherently introduces speckle noise, scattering ambiguity, and sidelobe effects, causing general-purpose deep learning models to suffer from false alarms and missed detections in complex nearshore environments. To address the critical lack of domain-specific modeling in current frameworks, this article proposes an enhanced SAR ship detection approach driven by electromagnetic physical priors. In particular, acknowledging that vessels are represented as discrete clusters of dominant scattering centers, center difference convolution (CDC) is incorporated to emphasize local structural variations, thereby suppressing sidelobe-induced interference while preserving discriminative ship boundaries. Furthermore, a multiscale neighborhood correlation analysis strategy is developed to exploit the statistical divergence of neighborhood backscattering responses between ship targets and surrounding sea clutter while enhancing robustness against ambiguous local scattering patterns through multiscale contextual modeling. To mitigate the signal dilution effect during successive downsampling, a self-supervised constraint mechanism is introduced to maintain cross-layer feature consistency and compensate for the energy loss of dim small targets in deeper layers. Extensive evaluations on benchmark datasets demonstrate that the proposed method significantly improves detection performance in complex scenes, underscoring the importance of incorporating SAR-specific scattering characteristics into deep learning architectures for robust maritime target detection.

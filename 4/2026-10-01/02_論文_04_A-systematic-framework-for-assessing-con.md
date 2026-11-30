@@ -10,13 +10,13 @@
 - DOI：10.1016/j.jenvman.2026.131058
 - arXiv：
 - 影響指標：N/A
-- 影響指標來源：
+- 影響指標來源：- 引用數：0
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：2089（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 The global expansion of Marine Protected Areas (MPAs) under the "30×30" target necessitates rigorous effectiveness assessments. Traditional evaluations for migratory marine species often rely on static biomass metrics, which fail to capture spatiotemporal mismatches between dynamic migration patterns and static reserve boundaries, deceptively masking structural population crises. Addressing these gaps, we developed a systematic framework integrating biomass, habitat quality, and functional traits. We validated this using the small yellow croaker (Larimichthys polyactis) in the Yellow and East China Seas, employing machine learning, kernel density estimation, circuit theory, and population dynamics models on data spanning 1995 to 2024. Results uncovered a distinct "resource recovery paradox" where quantity uncoupled from quality. Concurrent with enhanced conservation and fishery-management measures, biomass status and habitat quality showed a marked rebound from the 2010s to the 2020s. Year-round Ecosystem-based MPAs and Gear-restricted Fishery Conservation Zones generally outperformed Seasonal Fishery-based MPAs (S-MPAs), particularly in spring. However, this quantitative recovery concealed intrinsic population degradation. Despite a partial recovery in body length, critical functional traits, including fecundity and trophic level, declined continuously, indicating a stock dominated by vulnerable recruitments. Furthermore, severe seasonal asymmetry persists. Current measures appeared more effective in sheltering spring and summer spawning stocks than in protecting deep-water overwintering grounds and migration corridors. Consequently, biological gains associated with summer closed seasons may be weakened by subsequent winter fishing pressure, causing continued winter biomass declines within S-MPAs. We recommend shifting toward dynamic ocean management to restore full life-cycle connectivity and implementing trait-based strategies to rebuild population resilience. This adaptable framework provides a scientific paradigm for optimizing global MPA networks.

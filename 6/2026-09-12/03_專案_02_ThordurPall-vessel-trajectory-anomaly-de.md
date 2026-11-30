@@ -3,13 +3,13 @@
 - 日期：2026-09-12
 - URL：https://github.com/ThordurPall/vessel-trajectory-anomaly-detection
 - 描述：Vessel Trajectory Anomaly Detection Using Deep Learning Methods
-- Stars：10  |  Forks：4  |  Language：Jupyter Notebook
-- License：
-- Topics：
+- Stars：0  |  Forks：4  |  Language：Jupyter
+- License：- Topics：
+- Topics：- 更新時間：2026-06-29T07:54:22+00:00
 - 更新時間：2026-06-29T07:54:22+00:00
 - 論文層級：未對應論文（海事）
 - 配對論文：https://arxiv.org/abs/1912.00682
-- 品質分數：7/10 [paper_paired, stale_seed]
+- 品質分數：0/10 [paper_paired, stale_seed]
 
 ## 在做什麼
 此專案利用深度學習方法構建變分遞迴神經網路（VRNN）模型，以歷史 AIS 軌跡資料辨識合法漁船活動與異常事件（如非法捕魚），目標使用者為海事監管單位、研究人員與資料科學家，核心在於評估模型在丹麥漁船區域的表現、更大區域的泛化能力、不同輸入表示（離散vs連續）以及生成分布從高斯轉為 GMM 的影響。

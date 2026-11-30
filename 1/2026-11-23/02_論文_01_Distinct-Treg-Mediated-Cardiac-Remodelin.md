@@ -1,7 +1,7 @@
 # 論文 01：Distinct Treg-Mediated Cardiac Remodeling in HFpEF Mice Treated With Neonatal Mesenchymal Stem Cells and Their Secretome.
 
 - 日期：2026-11-23
-- 來源層級：Tier 1
+- 來源層級：Tier 1（頂級期刊）
 - 期刊/會議/來源：JACC. Basic to translational science
 - Venue：JACC. Basic to translational science
 - 發布時間：2026-11-21T00:00:00+00:00
@@ -10,13 +10,13 @@
 - DOI：10.1016/j.jacbts.2026.101751
 - arXiv：
 - 影響指標：N/A
-- 影響指標來源：
+- 影響指標來源：- 引用數：0
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：479（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 Heart failure with preserved ejection fraction lacks effective disease-modifying therapies. We show that neonatal mesenchymal stem cells and their secretome improve diastolic function by expanding regulatory T cells, reducing inflammation and fibrosis. Our new causal machine learning framework, variable importance prediction for cellular function, identified causal immune pathways driving cardiac functional improvement and revealed regulatory T cells as a therapeutic target.

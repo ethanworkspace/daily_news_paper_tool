@@ -16,7 +16,7 @@
 - 全文來源：
 - 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 （無摘要）

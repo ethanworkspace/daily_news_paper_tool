@@ -10,13 +10,13 @@
 - DOI：10.3389/frai.2026.1947948
 - arXiv：
 - 影響指標：N/A
-- 影響指標來源：
+- 影響指標來源：- 引用數：0
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：1818（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 Satellite retrieval of chlorophyll-a (Chl-a) is central to monitoring eutrophication in inland reservoirs, yet the atmospheric-correction processors it depends on, trained on oceanic and large-lake conditions, are systematically biased over small water bodies. A data-driven post-correction layer is increasingly used to reduce this bias; for such a layer over the joint output of the C2-Net processors (C2RCC, C2X, and C2XC), we ask which engineered features robustly carry the corrective signal rather than chasing an accuracy headline. Enumerating all 217-1 = 131, 071 subsets of a symmetric 17-feature pool exposes a broad performance plateau on which three mainstream heuristics pick inequivalent "best" subsets at near-identical error, so any single optimum is an artifact of selection on the cross-validated statistic. Stability selection instead isolates a small robust core (led by | C 2 X C r | , chosen in 98% of subsamples at k = 6), the transformations that dominate the lowest-error subset being selected near chance. On 252 satellite-in-situ pairs from five Guadiana-Basin reservoirs (Spain), the correction improves pooled RMSE over raw C2RCC modestly but, for the Huber model, significantly (~10-16%, p = 0.047 under a cross-validation-corrected test), with the three estimators statistically indistinguishable from one another; under Leave-One-Reservoir-Out validation the degradation runs from ~15% (pooled) to ~34% (per-reservoir mean), both within the wide bootstrap intervals and thus approximate rather than precise. We distill a compact reporting template: an RMSE-vs.-k curve with variance bands, stability selection in place of a single "best" subset, a relative-error metric (MdAPE) alongside RMSE, and LORO as a minimum transferability check. All code, data, and models are released openly.

@@ -10,13 +10,13 @@
 - DOI：10.1177/00368504261507153
 - arXiv：
 - 影響指標：N/A
-- 影響指標來源：
+- 影響指標來源：- 引用數：0
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：2308（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 BackgroundAllergic rhinitis (AR) presents a highly heterogeneous multi-omics landscape, necessitating advanced computational frameworks to uncover underlying disease mechanisms and facilitate precise clinical interventions. Conventional deep learning approaches often lack the biological context required for translational application.MethodsWe propose Trans-MMVAE, a transformer-based multi-modal variational autoencoder engineered specifically as an interpretable computational framework for multi-omics target discovery rather than a general data mining tool. Our architecture directly integrates heterogeneous clinical and multi-omics data. By utilizing a specialized Regression Head, the framework maps high-dimensional latent space representations directly to clinical scores, effectively bridging the gap between molecular profiles and phenotypic severity.ResultsUpon rigorous evaluation with real-world AR cohorts, Trans-MMVAE accurately recaptured canonical lipid metabolism targets, particularly ALOX15 and ALOX5. Serving as robust biological positive controls, these identifications validated the model's capacity to isolate true functional signals from severe multi-omics noise. Crucially, the framework expanded the interactome of these known targets by delineating the multi-layered metabolic-immune crosstalk linking lipid metabolism and the tryptophan-kynurenine pathway in the context of AR. Through integrated cross-modal scoring, the model systematically prioritized KMO and HAAO-enzymes in the kynurenine pathway previously implicated in broader allergic inflammation-and positioned them as potential mechanistic bridges between lipid dysregulation and Th2 immune activation in AR specifically. Epithelial-derived cytokines TSLP and IL33 were concurrently identified as synergistic downstream nodes within this integrated network.ConclusionBy shifting the paradigm from single-target rediscovery to systemic multi-omics landscape mapping, Trans-MMVAE demonstrates consistent performance across cross-validation folds and an independent external cohort. It establishes a systematic computational methodology for multi-modal data integration that generates testable mechanistic hypotheses regarding metabolic-immune crosstalk in AR, which require validation in larger, multi-center studies.

@@ -12,11 +12,11 @@
 - 影響指標：2yr_mean_citedness=0.36, h_index=47, i10_index=601 (OpenAlex)
 - 影響指標來源：OpenAlex source summary_stats: International Journal of Science and Research (IJSR)
 - 引用數：0
-- 解析程度：fulltext / pdf
+- 解析程度：fulltext / fulltext
 - 全文來源：https://www.ijsr.net/archive/v15i9/SR26831164059.pdf
-- 全文字數：28770（pages=5, ocr_pages=0）
+- 全文字數：0（pages=5, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 R. K. Jeyauthmigha1, Dr. C. Sowmya Dhanalakshmi

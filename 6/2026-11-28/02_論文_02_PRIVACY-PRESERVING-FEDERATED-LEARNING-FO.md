@@ -7,16 +7,16 @@
 - 發布時間：2026-11-14T00:00:00+00:00
 - URL：https://ijerst.org/index.php/ijerst/article/view/4842
 - PDF：https://ijerst.org/index.php/ijerst/article/download/4842/4470
-- DOI：
+- DOI：- arXiv：
 - arXiv：
 - 影響指標：2yr_mean_citedness=0.14, h_index=16, i10_index=23 (OpenAlex)
 - 影響指標來源：OpenAlex source summary_stats: International Journal of Engineering Research and Science & Technology
 - 引用數：0
-- 解析程度：fulltext / pdf+ocr
+- 解析程度：fulltext / fulltext
 - 全文來源：https://ijerst.org/index.php/ijerst/article/download/4842/4470
-- 全文字數：24931（pages=11, ocr_pages=1）
+- 全文字數：0（pages=11, ocr_pages=1）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 Distributed cloud networks pose many security and privacy issues coupled by complex cyber threats, that need to be handled, not only in the realm of data security and privacy, but also to collaborate on threat detection. This research paper looks at the benefits and hurdles signifying Privacy-Preserving Federated Learning (PPFL) in the area of Cybersecurity through distributed machine learning systems. It evaluates differential privacy, secure aggregation and homomorphic encryption possibilities for protecting the sensitive information of a network and offers collaborative intrusion detection. The proposed framework evaluates cyber security issues based on publicly available cyber security datasets incorporating accuracy, precision, recall, F1 score, communication overhead, computation efficiency and adversarial resilience. The results of the analysis indicate the potential of PPFL to provide both privacy protection and cybersecurity performance. Scalable federated architectures are recommended in the study where secure, reliable and privacy protected distributed cloud architectures are developed.

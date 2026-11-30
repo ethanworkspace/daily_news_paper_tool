@@ -10,13 +10,13 @@
 - DOI：10.1038/s41467-026-78605-7
 - arXiv：
 - 影響指標：N/A
-- 影響指標來源：
+- 影響指標來源：- 引用數：0
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：1148（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 Millions of synthesis procedures have been published, but their meta-analysis, important for identifying successful synthesis patterns, is difficult due to varied reporting structures. Using this information requires converting unstructured text into a precise sequence of actions, which requires understanding domain jargon, a challenge usually addressed by fine-tuning models on labeled data. We present a simple, training-free workflow for laboratory action extraction that works across fields, encoding domain knowledge through explicit action sets and using powerful, readily available Large Language Models, or LLMs. Applied to zeolite synthesis, a widely used class of porous materials, our approach outperforms existing open-source tools and delivers context-aware results with open, locally runnable LLMs. It also matches state-of-the-art, field-specific models in their own domains, highlighting the generalization capabilities of current LLMs. The methodology showcased, along with the open algorithms made available, allow chemists to evaluate action sets, screen LLMs, and digitize laboratory procedures accurately with minimal effort.

@@ -10,13 +10,13 @@
 - DOI：10.1109/tpami.2026.3758221
 - arXiv：
 - 影響指標：N/A
-- 影響指標來源：
+- 影響指標來源：- 引用數：0
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：1802（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 Privacy-preserving affective computing requires models to recognize and explain human emotions from de identified visual, acoustic, and textual inputs. Our prior work introduced De-identity Multimodal Emotion Recognition and Reasoning (D-MERR) and the DEEMO dataset. In this pa per, we show that Supervised Fine-Tuning (SFT) is insufficient for D-MERR: the predictions and reasoning of SFT trained Multimodal Large Language Models (MLLMs) remain weakly grounded in identity-free evidence, such as Non-Facial Body Language (NFBL). Reinforcement Learning with Verifiable Rewards (RLVR) can optimize beyond imitation, but existing reward designs remain inadequate: 1) vanilla accuracy rewards supervise only the final emotion label and can cause answer reasoning inconsistency; 2) category-level alignment rewards provide only coarse evidence supervision and can overlook event level NFBL mismatches. Therefore, we propose DEEMO-R1, a two-stage reward-driven framework that applies Group Relative Policy Optimization (GRPO) with two new verifiable rewards after an SFT cold start: 1) an answer-reasoning consistency reward that couples the polarity stated in the reasoning with the final prediction; and 2) an event-level NFBL alignment reward that matches the body-language cues cited in the reasoning to annotated NFBL events in class, count, and order. For reward driven training, we construct DEEMO-RL, a subset of 2,956 new clips annotated with emotion labels and NFBL events, extending DEEMO into DEEMO+. On DEEMO+, DEEMO-R1 improves recognition accuracy from 76.43% to 87.50% and average Clue Overlap from 6.02/10 to 6.64/10 over the SFT baseline, and reduces the answer-reasoning decoupling rate from 30.41% under a vanilla accuracy reward to 2.39%. The code and dataset will be publicly released.

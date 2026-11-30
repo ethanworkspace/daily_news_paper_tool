@@ -10,13 +10,13 @@
 - DOI：10.1093/nsr/nwag505
 - arXiv：
 - 影響指標：N/A
-- 影響指標來源：
+- 影響指標來源：- 引用數：0
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：1254（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 Industrial robots underlie modern manufacturing automation, yet conventional deterministic control based on fixed trajectories and offline programming struggles under high-mix and flexible production. Embodied artificial intelligence (EAI) offers a promising alternative by coupling perception, reasoning, and action within closed-loop physical interaction, enabling industrial robots to adapt behaviors online rather than execute predefined tasks. Yet, general-purpose EAI remains difficult to deploy in industrial environments due to stringent requirements on precision, real-time performance, reliability, and safety. These challenges have motivated increasing interest in embodied artificial intelligence for industry (EAI4I). This paper presents a systematic survey of EAI4I from an industrial robotics perspective. Specifically, we first analyze the quantified requirements of industrial robots enabled by EAI4I. Afterward, recent research progress is reviewed, covering core technologies for single- and multi-robot systems, dedicated hardware platforms, high-fidelity simulators, task-specific datasets, representative industrial application scenarios, and critical deployment challenges. Finally, promising directions toward EAI4I are discussed.

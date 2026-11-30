@@ -10,13 +10,13 @@
 - DOI：10.1038/s41467-026-79102-7
 - arXiv：
 - 影響指標：N/A
-- 影響指標來源：
+- 影響指標來源：- 引用數：0
 - 引用數：0
 - 解析程度：abstract / abstract
 - 全文來源：
-- 全文字數：1695（pages=0, ocr_pages=0）
+- 全文字數：0（pages=0, ocr_pages=0）
 - GitHub/Code：
-- 配對 Repo：
+- 配對 Repo：## 摘要
 
 ## 摘要
 Radiological impressions are critical for clinical decision-making, yet expertise is unevenly distributed, and current large language models lack domain-specific reliability. We develop and evaluate Impression-R1, a domain-specialized large reasoning model for radiological impression generation, trained through an Imitation-Reasoning-Reinforcement pipeline integrating large-scale supervised learning, clinically conditioned reasoning, and radiology-aware reward optimization. Across 11,884 cases from six institutions and three public datasets spanning imaging modalities, anatomical regions, and diseases, including cross-lingual testing on English-language benchmarks, Impression-R1 outperforms or matches state-of-the-art general-purpose models. In a 200-case head-to-head evaluation, Impression-R1 shows stronger objective agreement with institution-derived reference impressions than all participating radiologists and subjective performance within the range of less-experienced radiologists under the study evaluation framework. Prospectively, radiologists rate its reasoning and clinical relevance highly. In a randomized within-reader study of 360 interpretations, AI assistance improves report quality (adjusted difference 0.28, 95% CI, 0.10-0.46) and reduces completion time by 27% (95% CI, 19.0%-33.9%); harmlessness scores are not significantly different (adjusted difference 0.08, 95% CI, -0.11-0.28). Here we show that Impression-R1 exemplifies a clinically informed framework for developing and evaluating domain-specialized reasoning models and can improve radiological reporting quality and efficiency, while requiring continued validation before broader clinical deployment.

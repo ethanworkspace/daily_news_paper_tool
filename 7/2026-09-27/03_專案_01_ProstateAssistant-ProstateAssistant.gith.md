@@ -2,14 +2,14 @@
 
 - 日期：2026-09-27
 - URL：https://github.com/ProstateAssistant/ProstateAssistant.github.io
-- 描述：
+- 描述：- Stars：0  |  Forks：0  |  Language：HTML
 - Stars：0  |  Forks：0  |  Language：HTML
-- License：
-- Topics：
+- License：- Topics：
+- Topics：- 更新時間：2026-09-27T17:51:52+00:00
 - 更新時間：2026-09-27T17:51:52+00:00
-- 論文層級：Tier 4（一般期刊）（海事）
+- 論文層級：未對應論文（海事）
 - 配對論文：https://doi.org/10.1007/s00330-026-12937-2
-- 品質分數：7/10 [paper_paired]
+- 品質分數：0/10 [paper_paired]
 
 ## 在做什麼
 Prostate Assistant 提供一個線上計算工具，根據德國 SHIP 社區隊列的 1,037 名健康男性數據，給出隨年齡、BMI 和身高調整的 PSA、PSA 密度與 MRI 前列腺體積的參考百分位數（第 5、50、95 百分位），幫助研究者與臨床醫師評估 PSA 前列腺體積比值是否處於正常範圍。

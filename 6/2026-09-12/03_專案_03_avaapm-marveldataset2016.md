@@ -3,13 +3,13 @@
 - 日期：2026-09-12
 - URL：https://github.com/avaapm/marveldataset2016
 - 描述：This repository is to download the MARVEL dataset 2016 for the publication "Gundogdu E., Solmaz B, Yucesoy V., Koc A., Marvel: A Large-Scale Image Dataset for Maritime Vessels, Asian Conference on Computer Vision (ACCV), 2016".
-- Stars：64  |  Forks：23  |  Language：Python
-- License：
-- Topics：
+- Stars：0  |  Forks：23  |  Language：Python
+- License：- Topics：
+- Topics：- 更新時間：2026-08-29T14:08:52+00:00
 - 更新時間：2026-08-29T14:08:52+00:00
 - 論文層級：未對應論文（海事）
-- 配對論文：
-- 品質分數：5/10 
+- 配對論文：- 品質分數：5/10
+- 品質分數：0/10 
 
 ## 在做什麼
 此專案提供一個 Python 腳本 (MARVEL_Download.py) 用於從網路上下載 MARVEL 2016 海船圖像資料集，並依照資料集的 .dat 檔案結構將圖像組織成資料夾階層，產生含完整路徑的 FINAL.dat 檔案，以支援後續的船舶分類、驗證、檢索與辨識任務。目標使用者為電腦視覺與海洋資訊研究者，核心問題是取得及準備大規模標註海船影像以進行實驗。
