@@ -47,7 +47,13 @@ from collectors.repo_parse import (  # noqa: E402
 )
 from collectors.repo_sources import RepoSources  # noqa: E402
 from config import GITHUB_TOKEN, MAILTO_CONTACT  # noqa: E402
-from core.dedupe import Deduper, TitleIndex, is_similar_title, make_keys  # noqa: E402
+from core.dedupe import (  # noqa: E402
+    Deduper,
+    TitleIndex,
+    is_similar_title,
+    make_keys,
+    normalize_arxiv_id,
+)
 from core.models import (  # noqa: E402
     CROSS_DOMAIN,
     DailyBundle,
@@ -128,13 +134,48 @@ REPO_QUERIES = [
     "port logistics in:name,description,topics",
     "marine in:name,description,topics",
     "robot in:name,description,topics",
+    "vessel in:name,description,topics",
+    "AIS vessel in:name,description,topics",
+    "sonar in:name,description,topics",
+    "underwater in:name,description,topics",
+    "subsea in:name,description,topics",
+    "buoy in:name,description,topics",
+    "coastal in:name,description,topics",
+    "offshore in:name,description,topics",
+    "fisheries in:name,description,topics",
+    "naval in:name,description,topics",
+    "container terminal in:name,description,topics",
+    "port in:name,description,topics",
+    "ship trajectory in:name,description,topics",
+    "oceanography in:name,description,topics",
+    "shipping in:name,description,topics",
+    "maritime in:name,description,topics",
 ]
 NEWS_QUERIES = [
     {"query": "人工智慧", "lang": "zh-tw", "cc": "TW", "hint": "general"},
     {"query": "AI 應用", "lang": "zh-tw", "cc": "TW", "hint": "general"},
     {"query": "AI 海事 航運", "lang": "zh-tw", "cc": "TW", "hint": "maritime"},
+    {"query": "智慧港口 人工智慧", "lang": "zh-tw", "cc": "TW", "hint": "maritime"},
+    {"query": "無人船 人工智慧", "lang": "zh-tw", "cc": "TW", "hint": "maritime"},
+    {"query": "船舶 人工智慧", "lang": "zh-tw", "cc": "TW", "hint": "maritime"},
+    {"query": "海事 人工智慧", "lang": "zh-tw", "cc": "TW", "hint": "maritime"},
+    {"query": "航運 AI", "lang": "zh-tw", "cc": "TW", "hint": "maritime"},
+    {"query": "海上無人載具 AI", "lang": "zh-tw", "cc": "TW", "hint": "maritime"},
+    {"query": "港口 自動化 AI", "lang": "zh-tw", "cc": "TW", "hint": "maritime"},
     {"query": "maritime AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
     {"query": "ship autonomous AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "autonomous ship AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "smart port AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "AI shipping logistics", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "ship detection AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "ocean artificial intelligence", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "marine robotics AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "underwater robotics AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "AIS vessel AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "port logistics AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "offshore wind AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "coastal monitoring AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
+    {"query": "fisheries AI", "lang": "en-us", "cc": "US", "hint": "maritime"},
     {"query": "AI healthcare", "lang": "en-us", "cc": "US", "hint": "medical"},
     {"query": "AI medical diagnosis", "lang": "en-us", "cc": "US", "hint": "medical"},
     {"query": "AI cybersecurity", "lang": "en-us", "cc": "US", "hint": "cybersecurity"},
@@ -279,7 +320,7 @@ def parse_paper_file(path: Path) -> PaperItem:
         pdf_url=field(text, "PDF"),
         code_url=field(text, "GitHub/Code"),
         doi=field(text, "DOI"),
-        arxiv_id=field(text, "arXiv"),
+        arxiv_id=normalize_arxiv_id(field(text, "arXiv")),
         journal=field(text, "期刊/會議/來源"),
         venue=field(text, "Venue"),
         impact_factor=field(text, "影響指標"),
@@ -484,37 +525,50 @@ def fetch_repo_pool() -> list[RepoItem]:
 
 
 def fetch_news_pool(days: list[str]) -> dict[str, list[NewsItem]]:
-    """用 Google News RSS 一次抓取整個回補期間，再依日期分流。"""
+    """分週抓取 Google News RSS，讓早期日期也有真實且新鮮的候選。"""
     engine = NewsEngine(allow_stale=True, bing_enabled=False, feeds=[])
     first = parse_dt(days[0]).date()
     last = parse_dt(days[-1]).date()
-    window = (last - first).days + 15
+    window_ends: list[date] = []
+    cursor = first
+    while cursor <= last:
+        window_end = min(cursor + timedelta(days=13), last)
+        window_ends.append(window_end)
+        cursor = window_end + timedelta(days=1)
     reference = end_of_day_utc(last)
     raw: list[Any] = []
     for query in NEWS_QUERIES:
-        url = build_google_news_history_url(query, last, window)
-        try:
-            result = engine.fetcher.fetch(url, check_robots=False)
-            if result.ok:
-                parsed = parse_feed(
-                    result.content,
-                    feed_name=query.get("hint", "general"),
-                    language=query.get("lang", ""),
-                    country=query.get("cc", ""),
-                    hint=query.get("hint", "general"),
-                )
-                raw.extend(parsed)
-                print(f"[news] {query.get('query')}: {len(parsed)}")
-        except Exception as exc:  # noqa: BLE001
-            print(f"[news] {query.get('query')} 失敗：{type(exc).__name__}", file=sys.stderr)
-        time.sleep(1)
+        for window_end in window_ends:
+            url = build_google_news_history_url(query, window_end, 13)
+            try:
+                result = engine.fetcher.fetch(url, check_robots=False)
+                if result.ok:
+                    parsed = parse_feed(
+                        result.content,
+                        feed_name=query.get("hint", "general"),
+                        language=query.get("lang", ""),
+                        country=query.get("cc", ""),
+                        hint=query.get("hint", "general"),
+                    )
+                    raw.extend(parsed)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[news] {query.get('query')}/{window_end} 失敗：{type(exc).__name__}", file=sys.stderr)
+            time.sleep(1)
     items, _rejected = engine._filter(raw, reference)
+    unique: list[NewsItem] = []
+    seen: set[str] = set()
     for item in items:
+        keys = make_keys(url=item.url, title=item.title)
+        if not keys or any(k in seen for k in keys):
+            continue
+        seen.update(keys)
+        unique.append(item)
+    for item in unique:
         enriched = WRITER.summarize_news(item)
         item.summary = enriched.get("summary") or item.summary
         item.key_point = enriched.get("impact") or item.key_point
-    pool = {day: [item for item in items if fresh(item, day, 14)] for day in days}
-    print(f"[news] pool total={len(items)}; days with candidates={sum(1 for v in pool.values() if v)}")
+    pool = {day: [item for item in unique if fresh(item, day, 14)] for day in days}
+    print(f"[news] raw={len(raw)} unique={len(unique)}; days with candidates={sum(1 for v in pool.values() if v)}")
     return pool
 
 

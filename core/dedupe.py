@@ -111,8 +111,10 @@ def normalize_arxiv_id(value: object) -> str:
     for prefix in ("arxiv:", "abs/", "pdf/"):
         if text.startswith(prefix):
             text = text[len(prefix):]
-    text = _ARXIV_VERSION.sub("", text)
-    return text.strip()
+    text = _ARXIV_VERSION.sub("", text.strip())
+    if re.fullmatch(r"\d{4}\.\d{4,5}", text) or re.fullmatch(r"[a-z\-]+/\d{7}", text):
+        return text
+    return ""
 
 
 def paper_identity_keys(value: object) -> set[str]:
