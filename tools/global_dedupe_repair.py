@@ -117,6 +117,17 @@ REPO_QUERIES = [
     "cybersecurity machine learning in:name,description,topics",
     "embodied ai robot in:name,description,topics",
     "edge ai inference in:name,description,topics",
+    "ai in:name,description,topics",
+    "neural network in:name,description,topics",
+    "transformer in:name,description,topics",
+    "object detection in:name,description,topics",
+    "image segmentation in:name,description,topics",
+    "reinforcement learning in:name,description,topics",
+    "ship in:name,description,topics",
+    "ocean in:name,description,topics",
+    "port logistics in:name,description,topics",
+    "marine in:name,description,topics",
+    "robot in:name,description,topics",
 ]
 NEWS_QUERIES = [
     {"query": "人工智慧", "lang": "zh-tw", "cc": "TW", "hint": "general"},
@@ -350,13 +361,19 @@ def title_of(item: Any) -> str:
     return ""
 
 
-def fresh(item: Any, day: str, max_age: int) -> bool:
+def fresh(item: Any, day: str, max_age: int, *, use_created: bool = False) -> bool:
+    target = parse_dt(day).date()
+    latest = target + timedelta(days=1)
+    if use_created:
+        # 歷史回補：repo 以建立時間判定「當時已存在」，拒絕報告日之後才建立的專案。
+        created = getattr(item, "created_at", None)
+        if created and target - timedelta(days=max_age) <= created.date() <= latest:
+            return True
     value = getattr(item, "published_at", None) or getattr(item, "updated_at", None)
     if not value:
         return False
-    target = parse_dt(day).date()
     value_day = value.date()
-    return target - timedelta(days=max_age) <= value_day <= target + timedelta(days=1)
+    return target - timedelta(days=max_age) <= value_day <= latest
 
 
 def is_used(item: Any, used_keys: set[str], used_titles: list[str]) -> bool:
@@ -424,14 +441,19 @@ def fetch_repo_pool() -> list[RepoItem]:
     items: list[RepoItem] = []
     seen: set[str] = set()
     for query in REPO_QUERIES:
-        try:
-            candidates, _stats = sources.search_repos(
-                query, per_page=50, pushed_after="2026-08-01", sort="updated", order="desc"
-            )
-        except Exception as exc:  # noqa: BLE001
-            print(f"[repo] {query} 抓取失敗：{type(exc).__name__}: {exc}", file=sys.stderr)
-            continue
-        for candidate in candidates:
+        batches: list[Any] = []
+        # 以月份上界分批抓「該日前最近更新」的 repo，確保早期日期也有足夠真實候選。
+        for pushed_before in ("", "2026-09-01", "2026-10-01", "2026-11-01"):
+            try:
+                candidates, _stats = sources.search_repos(
+                    query, per_page=50, pushed_after="2026-01-01",
+                    pushed_before=pushed_before, sort="updated", order="desc",
+                )
+                batches.extend(candidates)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[repo] {query}/{pushed_before or 'latest'} 抓取失敗：{type(exc).__name__}: {exc}", file=sys.stderr)
+            time.sleep(2)
+        for candidate in batches:
             name = candidate.full_name or ""
             if not name or "/" not in name or is_collection_repo_name(name):
                 continue
@@ -458,7 +480,6 @@ def fetch_repo_pool() -> list[RepoItem]:
             seen.update(keys)
             items.append(item)
         print(f"[repo] {query}: 累計 {len(items)}")
-        time.sleep(2)
     return items
 
 
@@ -544,8 +565,12 @@ def pick_candidate(
     require_maritime: bool,
     require_cross: bool,
 ) -> Any | None:
-    max_age = {"news": 14, "papers": 30, "repos": 30}[kind]
-    candidates = [c for c in pool if fresh(c, day, max_age) and not is_used(c, used_keys, used_titles)]
+    # 歷史回補：repo 以 365 天窗口與建立時間尋找真實候選，並標記 stale_backfill=true。
+    max_age = {"news": 14, "papers": 30, "repos": 365}[kind]
+    candidates = [
+        c for c in pool
+        if fresh(c, day, max_age, use_created=kind == "repos") and not is_used(c, used_keys, used_titles)
+    ]
     # 同一天也不允許重複
     candidates = [c for c in candidates if not any(is_similar_title(title_of(c), title_of(s)) for s in same_day)]
 
