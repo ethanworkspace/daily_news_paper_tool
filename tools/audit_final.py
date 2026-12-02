@@ -41,6 +41,8 @@ def audit() -> dict:
     existing = load_existing()
     registry = load_registry()
     seen: dict[str, list[str]] = defaultdict(list)
+    anchor_days: dict[str, str] = {}
+    title_days: dict[str, str] = {}
     errors: list[dict] = []
     summary: list[dict] = []
 
@@ -78,6 +80,21 @@ def audit() -> dict:
                 errors.append({"day": day, "kind": "tech", "error": "registry_anchor_missing"})
             else:
                 full_name = str(meta.get("full_name") or "")
+                title = display_name(meta)
+                if full_name in anchor_days:
+                    errors.append({
+                        "day": day, "kind": "tech", "error": "duplicate_anchor_repo",
+                        "repo": full_name, "first_day": anchor_days[full_name],
+                    })
+                else:
+                    anchor_days[full_name] = day
+                if title in title_days:
+                    errors.append({
+                        "day": day, "kind": "tech", "error": "duplicate_title",
+                        "title": title, "first_day": title_days[title],
+                    })
+                else:
+                    title_days[title] = day
                 anchor_url = str(meta.get("html_url") or "").rstrip("/")
                 paper_urls = {
                     str(u).strip()

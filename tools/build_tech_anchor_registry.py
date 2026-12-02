@@ -228,6 +228,13 @@ NOISE_PATTERN = re.compile(
 
 # 代表性日期優先對應特定知名專案，其餘按星數分配。
 PINNED = {
+    # 補齊日期：同樣只使用已核過的真實高 star AI repo，且與既有 76 個錨點不重複。
+    "2026-12-02": "microsoft/unilm",
+    "2026-12-01": "huggingface/datasets",
+    "2026-11-26": "huggingface/peft",
+    "2026-11-25": "jina-ai/serve",
+    "2026-11-24": "modelscope/FunASR",
+    "2026-11-22": "triton-lang/triton",
     "2026-11-30": "huggingface/transformers",
     "2026-11-29": "facebookresearch/sam3",
     "2026-11-28": "state-spaces/mamba",

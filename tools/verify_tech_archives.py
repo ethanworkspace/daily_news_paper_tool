@@ -1,4 +1,4 @@
-"""完整驗證 76 天技術拆解與每日匯報是否嚴格對應 registry repo。"""
+"""完整驗證所有日期的技術拆解與每日匯報是否嚴格對應 registry repo。"""
 from __future__ import annotations
 
 import json
@@ -30,6 +30,8 @@ def verify() -> dict:
     registry = load_registry()
     days = sorted(all_days())
     errors: list[dict] = []
+    anchor_days: dict[str, str] = {}
+    title_days: dict[str, str] = {}
 
     for day in days:
         meta = registry.get(day)
@@ -38,6 +40,21 @@ def verify() -> dict:
             continue
         target_date = datetime.strptime(day, "%Y-%m-%d").date()
         full_name = str(meta["full_name"])
+        title = display_name(meta)
+        if full_name in anchor_days:
+            errors.append({
+                "day": day, "error": "duplicate_anchor_repo",
+                "repo": full_name, "first_day": anchor_days[full_name],
+            })
+        else:
+            anchor_days[full_name] = day
+        if title in title_days:
+            errors.append({
+                "day": day, "error": "duplicate_tech_title",
+                "title": title, "first_day": title_days[title],
+            })
+        else:
+            title_days[title] = day
         anchor_url = str(meta["html_url"]).rstrip("/")
         expected_refs = {anchor_url}
         expected_refs.update(
@@ -55,6 +72,18 @@ def verify() -> dict:
                 errors.append({"day": day, "error": "title_mismatch", "expected": expected_title})
             if full_name not in text:
                 errors.append({"day": day, "error": "anchor_not_in_text", "repo": full_name})
+            for heading in ("## 二、海事", "## 三、醫療", "## 四、其他"):
+                start = text.find(heading)
+                if start < 0:
+                    errors.append({"day": day, "error": "application_section_missing", "heading": heading})
+                    continue
+                end = text.find("\n## ", start + 1)
+                section_text = text[start:end if end > 0 else len(text)]
+                if full_name not in section_text:
+                    errors.append({
+                        "day": day, "error": "application_anchor_missing",
+                        "heading": heading, "repo": full_name,
+                    })
             for marker in LAYER_MARKERS:
                 if marker not in text:
                     errors.append({"day": day, "error": "layer_missing", "marker": marker})

@@ -10,6 +10,7 @@ from core import tech_arch
 from core.models import DailyBundle, TechArchItem
 from report.daily_reporter import render_tech_markdown
 from tools.audit_final import _digest_tech_section
+from tools.build_tech_anchor_registry import CURATED_REPOS, PINNED
 
 
 META = {
@@ -36,6 +37,12 @@ META = {
 
 
 class TestTechArchRegistry(unittest.TestCase):
+    def test_pinned_anchors_are_unique_and_curated(self) -> None:
+        pinned = list(PINNED.values())
+        self.assertEqual(len(pinned), len(set(pinned)))
+        for full_name in pinned:
+            self.assertIn(full_name, CURATED_REPOS)
+
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
