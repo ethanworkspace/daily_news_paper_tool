@@ -228,7 +228,9 @@ NOISE_PATTERN = re.compile(
 
 # 代表性日期優先對應特定知名專案，其餘按星數分配。
 PINNED = {
-    # 補齊日期：同樣只使用已核過的真實高 star AI repo，且與既有 76 個錨點不重複。
+    # 補齊日期：同樣只使用已核過的真實高 star AI repo，且與既有錨點不重複。
+    "2026-12-04": "huggingface/trl",
+    "2026-12-03": "Unity-Technologies/ml-agents",
     "2026-12-02": "microsoft/unilm",
     "2026-12-01": "huggingface/datasets",
     "2026-11-26": "huggingface/peft",
